@@ -1,6 +1,7 @@
 "use client";
 
 import { interviewLabels, stageLabels, type Application, type InterviewKind } from "@bbm/tracker";
+import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
@@ -8,7 +9,8 @@ import { useState, type ReactNode } from "react";
 import { CompanyMedia } from "@/components/tracker/company-media";
 import { ApplicationForm, InterviewForm } from "@/components/tracker/forms";
 import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
+import { Card, CardHeader } from "@/components/ui/card";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Item, ItemContent, ItemTitle } from "@/components/ui/item";
 import { Separator } from "@/components/ui/separator";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -108,13 +110,18 @@ function ApplicationInterviews({ application, requestId }: ApplicationDetailProp
 
 function InterviewRoundCard({ title, children }: { title: ReactNode; children: ReactNode }) {
   return (
-    <Card size="sm" className="py-0">
-      <details>
-        <summary className="cursor-pointer break-words px-(--card-spacing) py-(--card-spacing) text-sm font-medium">
-          {title}
-        </summary>
-        {children}
-      </details>
-    </Card>
+    <Collapsible>
+      <Card className="gap-0 p-0">
+        <CardHeader className="p-0">
+          <CollapsibleTrigger className="group/round flex w-full cursor-pointer items-start gap-2 px-4 py-3 text-left text-sm font-medium focus-visible:outline-ring focus-visible:-outline-offset-2">
+            <ChevronRight className="mt-0.5 size-4 shrink-0 transition-transform group-aria-expanded/round:rotate-90" aria-hidden="true" />
+            <span className="min-w-0 wrap-anywhere">{title}</span>
+          </CollapsibleTrigger>
+        </CardHeader>
+        <CollapsibleContent keepMounted className="w-full">
+          {children}
+        </CollapsibleContent>
+      </Card>
+    </Collapsible>
   );
 }

@@ -219,9 +219,9 @@ export function InterviewForm({ applicationId, round, requestId, children }: {
   const prefix = useId();
 
   return (
-    <form action={action} className="flex flex-col gap-(--card-spacing)">
+    <form action={action} className="flex w-full flex-col">
       {requestId && <input type="hidden" name="requestId" value={requestId} />}
-      <CardContent className="flex flex-col gap-3">
+      <CardContent className="flex flex-col gap-3 px-4 pb-4">
         {children}
         <FieldGroup className="gap-3">
           <Field>
@@ -246,7 +246,7 @@ export function InterviewForm({ applicationId, round, requestId, children }: {
           </Field>
         </FieldGroup>
       </CardContent>
-      <CardFooter className="flex-wrap gap-3">
+      <CardFooter className="w-full flex-wrap gap-3 px-4 py-3">
         <Button type="submit" variant="outline" disabled={pending}>{pending ? "Saving…" : round ? "Save interview" : "Add interview"}</Button>
         <SaveStatus state={state} />
       </CardFooter>
