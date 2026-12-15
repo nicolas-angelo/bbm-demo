@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./learn": "./src/learn.ts",
     "./resume": "./src/resume.ts"
   },
   "dependencies": { "zod": "^4.4.3" }

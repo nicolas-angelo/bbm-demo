@@ -1,4 +1,5 @@
 import { applicationFields, interviewFields, newApplication, newInterview } from "@repo/shared";
+import { learningSlug, newCourse, newCourseModule } from "@repo/shared/learn";
 import { resumeFields } from "@repo/shared/resume";
 import { Hono, type MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
@@ -14,14 +15,20 @@ export function createApp(store: TrackerStore, authenticate: (request: Request) 
     c.header("Cache-Control", "private, no-store");
     const userId = await authenticate(c.req.raw);
     if (!userId) {
-      return c.json({ error: c.req.path === "/resume" ? "Sign in to access your resume." : "Sign in to access your applications." }, 401);
+      const area = c.req.path === "/resume" ? "your resume" : c.req.path.startsWith("/courses") ? "courses" : "your applications";
+      return c.json({ error: `Sign in to access ${area}.` }, 401);
     }
     c.set("userId", userId);
     await next();
   };
   app.use("/applications/*", requireUser, bodyLimit({ maxSize: 64 * 1024 }));
+  app.use("/courses/*", requireUser, bodyLimit({ maxSize: 64 * 1024 }));
   app.use("/resume", requireUser, bodyLimit({ maxSize: 2 * 1024 * 1024 }));
   app.onError((error, c) => {
+    if (c.req.path.startsWith("/courses")) {
+      console.error("Courses request failed", error);
+      return c.json({ error: "Courses are temporarily unavailable." }, 500);
+    }
     if (c.req.path === "/resume") {
       console.error("Resume request failed", error);
       return c.json({ error: "Resume Builder is temporarily unavailable." }, 500);
@@ -36,6 +43,35 @@ export function createApp(store: TrackerStore, authenticate: (request: Request) 
     if (!input.success) return c.json({ error: "Check the resume email, dates, and field lengths." }, 400);
     await store.saveResume(c.get("userId"), input.data);
     return c.json({ ok: true });
+  });
+
+  app.get("/courses", async (c) => c.json(await store.listCourses(c.get("userId"))));
+
+  app.get("/courses/:slug", async (c) => {
+    const slug = learningSlug.safeParse(c.req.param("slug"));
+    const course = slug.success ? await store.readCourse(c.get("userId"), slug.data) : null;
+    return course ? c.json(course) : c.json({ error: "Course not found." }, 404);
+  });
+
+  app.post("/courses", async (c) => {
+    const input = newCourse.safeParse(await c.req.json().catch(() => null));
+    if (!input.success) return c.json({ error: "Check the course title, description, category, and slug." }, 400);
+    const created = await store.createCourse(c.get("userId"), input.data);
+    return created.status === "created"
+      ? c.json({ slug: created.slug }, 201)
+      : c.json({ error: "That course slug is already taken." }, 409);
+  });
+
+  app.post("/courses/:courseSlug/modules", async (c) => {
+    const slug = learningSlug.safeParse(c.req.param("courseSlug"));
+    if (!slug.success) return c.json({ error: "Course not found." }, 404);
+    const input = newCourseModule.safeParse(await c.req.json().catch(() => null));
+    if (!input.success) return c.json({ error: "Check the module title, description, duration, and video URL." }, 400);
+    const created = await store.createCourseModule(c.get("userId"), slug.data, input.data);
+    if (created.status === "not-found") return c.json({ error: "Course not found." }, 404);
+    return created.status === "created"
+      ? c.json({ slug: created.slug }, 201)
+      : c.json({ error: "That module slug is already taken." }, 409);
   });
 
   app.get("/applications", async (c) => c.json(await store.list(c.get("userId"))));

@@ -1,0 +1,140 @@
+import type { Course, CourseModule, CourseSummary, NewCourse, NewCourseModule, VideoSource } from "@repo/shared/learn";
+import type { connect } from "@tursodatabase/database";
+
+import { sampleCourses } from "./learn-samples";
+
+type Database = Awaited<ReturnType<typeof connect>>;
+
+const schema = `
+  CREATE TABLE IF NOT EXISTS courses (
+    id INTEGER PRIMARY KEY,
+    owner_id TEXT,
+    slug TEXT NOT NULL UNIQUE,
+    title TEXT NOT NULL,
+    description TEXT NOT NULL,
+    category TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS courses_owner ON courses (owner_id);
+
+  CREATE TABLE IF NOT EXISTS course_modules (
+    course_id INTEGER NOT NULL REFERENCES courses (id) ON DELETE CASCADE,
+    slug TEXT NOT NULL,
+    title TEXT NOT NULL,
+    description TEXT NOT NULL,
+    body TEXT NOT NULL,
+    duration_minutes INTEGER,
+    video_type TEXT NOT NULL CHECK (video_type IN ('asset', 'vimeo', 'youtube')),
+    video_url TEXT NOT NULL,
+    position INTEGER NOT NULL,
+    PRIMARY KEY (course_id, slug),
+    UNIQUE (course_id, position)
+  );
+`;
+
+// Run within the store's startup transaction so lessons and their course seed together.
+export async function initializeLearning(db: Database) {
+  await db.exec(schema);
+  const insertCourse = await db.prepare(`INSERT INTO courses (slug, title, description, category)
+    VALUES (?, ?, ?, ?) ON CONFLICT (slug) DO UPDATE SET
+      title = excluded.title, description = excluded.description, category = excluded.category
+    WHERE courses.owner_id IS NULL`);
+  const insertModule = await db.prepare(`INSERT INTO course_modules
+    (course_id, slug, title, description, body, duration_minutes, video_type, video_url, position)
+    SELECT id, ?, ?, ?, ?, ?, ?, ?, ? FROM courses WHERE slug = ? AND owner_id IS NULL
+    ON CONFLICT (course_id, slug) DO UPDATE SET
+      title = excluded.title, description = excluded.description, body = excluded.body,
+      duration_minutes = excluded.duration_minutes, video_type = excluded.video_type, video_url = excluded.video_url`);
+
+  for (const course of sampleCourses) {
+    await insertCourse.run(course.slug, course.title, course.description, course.category);
+    for (const [position, module] of course.modules.entries()) {
+      await insertModule.run(
+        module.slug, module.title, module.description, module.body, module.durationMinutes,
+        module.video.type, module.video.url, position, course.slug,
+      );
+    }
+  }
+}
+
+const summary = `slug, title, description, category, owner_id AS ownerId,
+  (SELECT COUNT(*) FROM course_modules WHERE course_id = courses.id) AS moduleCount`;
+type CourseRow = Omit<CourseSummary, "canEdit"> & { ownerId: string | null };
+type ModuleRow = Omit<CourseModule, "video"> & { videoType: VideoSource["type"]; videoUrl: string };
+
+function toSummary({ ownerId, ...course }: CourseRow): CourseSummary {
+  return { ...course, canEdit: ownerId !== null };
+}
+
+function slugFor(title: string, fallback: string) {
+  const slug = title.normalize("NFKD").replace(/\p{Mark}/gu, "").toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 70).replace(/-$/, "");
+  return slug && slug !== "new" ? slug : fallback;
+}
+
+type Created = { status: "created"; slug: string } | { status: "conflict" };
+
+async function insertWithSlug(
+  title: string,
+  preferred: string | undefined,
+  fallback: string,
+  insert: (slug: string) => Promise<{ slug: string } | undefined>,
+): Promise<Created> {
+  const slug = preferred ?? slugFor(title, fallback);
+  const created = await insert(slug);
+  if (created) return { status: "created", slug: created.slug };
+  if (preferred) return { status: "conflict" };
+
+  const generated = await insert(`${slug}-${crypto.randomUUID().slice(0, 8)}`);
+  return generated ? { status: "created", slug: generated.slug } : { status: "conflict" };
+}
+
+export function createLearningStore(db: Database) {
+  return {
+    async listCourses(userId: string): Promise<CourseSummary[]> {
+      const rows = await (await db.prepare(`SELECT ${summary} FROM courses
+        WHERE owner_id IS NULL OR owner_id = ? ORDER BY owner_id IS NOT NULL, id`)).all(userId) as CourseRow[];
+      return rows.map(toSummary);
+    },
+
+    async readCourse(userId: string, slug: string): Promise<Course | null> {
+      const row = await (await db.prepare(`SELECT id, ${summary} FROM courses
+        WHERE slug = ? AND (owner_id IS NULL OR owner_id = ?)`)).get(slug, userId) as (CourseRow & { id: number }) | undefined;
+      if (!row) return null;
+
+      const { id, ...course } = row;
+      const modules = await (await db.prepare(`SELECT slug, title, description, body, duration_minutes AS durationMinutes,
+        video_type AS videoType, video_url AS videoUrl FROM course_modules
+        WHERE course_id = ? ORDER BY position`)).all(id) as ModuleRow[];
+      return {
+        ...toSummary(course),
+        modules: modules.map(({ videoType, videoUrl, ...module }) => ({ ...module, video: { type: videoType, url: videoUrl } })),
+      };
+    },
+
+    async createCourse(userId: string, course: NewCourse): Promise<Created> {
+      const statement = await db.prepare(`INSERT INTO courses (owner_id, slug, title, description, category)
+        VALUES (?, ?, ?, ?, ?) ON CONFLICT (slug) DO NOTHING RETURNING slug`);
+      return insertWithSlug(course.title, course.slug, "course", async (slug) =>
+        await statement.get(userId, slug, course.title, course.description, course.category) as { slug: string } | undefined,
+      );
+    },
+
+    async createCourseModule(userId: string, courseSlug: string, module: NewCourseModule): Promise<Created | { status: "not-found" }> {
+      const course = await (await db.prepare("SELECT id FROM courses WHERE slug = ? AND owner_id = ?"))
+        .get(courseSlug, userId) as { id: number } | undefined;
+      if (!course) return { status: "not-found" };
+
+      const statement = await db.prepare(`INSERT INTO course_modules
+        (course_id, slug, title, description, body, duration_minutes, video_type, video_url, position)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?,
+          (SELECT COALESCE(MAX(position) + 1, 0) FROM course_modules WHERE course_id = ?))
+        ON CONFLICT (course_id, slug) DO NOTHING RETURNING slug`);
+      return insertWithSlug(module.title, module.slug, "module", async (slug) =>
+        await statement.get(
+          course.id, slug, module.title, module.description, module.body, module.durationMinutes,
+          module.video.type, module.video.url, course.id,
+        ) as { slug: string } | undefined,
+      );
+    },
+  };
+}

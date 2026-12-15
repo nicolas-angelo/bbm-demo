@@ -5,6 +5,8 @@ import type { Application, ApplicationFields, ApplicationSummary, Interview, Int
 import type { Resume } from "@repo/shared/resume";
 import { connect } from "@tursodatabase/database";
 
+import { createLearningStore, initializeLearning } from "./learn-store";
+
 const schema = `
   CREATE TABLE IF NOT EXISTS resumes (
     user_id TEXT PRIMARY KEY NOT NULL,
@@ -77,6 +79,7 @@ export async function openStore(file: string) {
     if (!columns.some(({ name }) => name === "company_website")) {
       await db.exec("ALTER TABLE applications ADD COLUMN company_website TEXT");
     }
+    await initializeLearning(db);
     await db.exec("COMMIT");
   } catch (error) {
     await db.exec("ROLLBACK");
@@ -84,6 +87,7 @@ export async function openStore(file: string) {
   }
 
   return {
+    ...createLearningStore(db),
     async readResume(userId: string): Promise<Resume | null> {
       const row = await (await db.prepare("SELECT resume FROM resumes WHERE user_id = ?")).get(userId) as { resume: string } | undefined;
       return row ? JSON.parse(row.resume) : null;
