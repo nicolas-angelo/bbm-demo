@@ -58,6 +58,16 @@ test("seeds the learning catalog once and scopes authored courses and modules to
       video: { type: "youtube", url: "https://youtu.be/aqz-KE-bpKQ" },
     }, "alice")).status).toBe(201);
 
+    const notes = "## Exercise\n\n<Callout>Save the MDX source.</Callout>\n";
+    const putNotes = (path: string, user: string) => app.request(path, {
+      method: "PUT",
+      headers: { "content-type": "application/json", "x-test-user": user },
+      body: JSON.stringify({ body: notes }),
+    });
+    const notesPath = "/courses/a-private-course/modules/first-module/notes";
+    expect((await putNotes(notesPath, "bob")).status).toBe(404);
+    expect((await putNotes(notesPath, "alice")).status).toBe(200);
+
     await store.close();
     store = await openStore(file);
     app = createApp(store, async (request) => request.headers.get("x-test-user"));
@@ -66,6 +76,7 @@ test("seeds the learning catalog once and scopes authored courses and modules to
     expect(persisted.moduleCount).toBe(2);
     expect(persisted.modules.map(({ slug }) => slug)).toEqual(["first-module", "second-module"]);
     expect(persisted.modules[0].video).toEqual(module.video);
+    expect(persisted.modules[0].body).toBe(notes);
     expect(await (await get("/courses", "bob")).json()).toHaveLength(3);
   } finally {
     await store.close();

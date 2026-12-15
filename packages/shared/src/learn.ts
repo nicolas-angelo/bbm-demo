@@ -59,6 +59,8 @@ export const videoSource = z.strictObject({
 
 const title = z.string().trim().min(1).max(120);
 const description = z.string().trim().min(1).max(500);
+export const lessonNotes = z.string().max(20000);
+export const moduleNotesUpdate = z.strictObject({ body: lessonNotes });
 
 export const newCourse = z.strictObject({
   slug: learningSlug.optional(),
@@ -71,7 +73,7 @@ export const newCourseModule = z.strictObject({
   slug: learningSlug.optional(),
   title,
   description,
-  body: z.string().trim().max(20000).default(""),
+  body: lessonNotes.default(""),
   durationMinutes: z.number().int().min(1).max(600).nullable().default(null),
   video: videoSource,
 });

@@ -136,5 +136,12 @@ export function createLearningStore(db: Database) {
         ) as { slug: string } | undefined,
       );
     },
+
+    async updateModuleNotes(userId: string, courseSlug: string, moduleSlug: string, body: string): Promise<boolean> {
+      const updated = await (await db.prepare(`UPDATE course_modules SET body = ?
+        WHERE slug = ? AND course_id = (SELECT id FROM courses WHERE slug = ? AND owner_id = ?)
+        RETURNING slug`)).get(body, moduleSlug, courseSlug, userId);
+      return Boolean(updated);
+    },
   };
 }

@@ -6,6 +6,7 @@ import { Suspense } from "react";
 
 import { CourseVideo } from "@/components/learn/course-player";
 import { CourseFrame } from "@/components/learn/learn-curriculum";
+import { LessonNotes } from "@/components/learn/lesson-notes";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getCourse } from "@/lib/courses";
@@ -25,9 +26,8 @@ async function ModuleLesson({ params }: ModulePageProps) {
 
   const previous = course.modules[index - 1];
   const next = course.modules[index + 1];
-  const notes = lesson.body.trim().split(/\r?\n\s*\r?\n/).filter(Boolean);
+  const hasNotes = lesson.body.trim().length > 0;
   const courseHref = `/learn/${course.slug}`;
-  const moduleHref = `${courseHref}/${lesson.slug}`;
 
   return (
     <CourseFrame course={course} activeSlug={lesson.slug}>
@@ -42,24 +42,18 @@ async function ModuleLesson({ params }: ModulePageProps) {
           {(lesson.durationMinutes ?? 0) > 0 && <span className="flex items-center gap-1.5"><Clock3 className="size-4 text-muted-foreground" aria-hidden="true" />{lesson.durationMinutes} min</span>}
         </div>
       </header>
-      <figure aria-label="Module video" className="flex min-w-0 flex-col gap-2">
-        <CourseVideo video={{ id: `${course.slug}:${lesson.slug}`, title: lesson.title, href: moduleHref, source: lesson.video }} />
-        {lesson.video.type === "vimeo" && lesson.video.url === "https://vimeo.com/1084537" && (
-          <figcaption className="text-xs/5 text-muted-foreground">
-            <a className="underline underline-offset-4 hover:text-foreground" href="https://vimeo.com/1084537" target="_blank" rel="noreferrer">Big Buck Bunny</a>
-            {" · © 2008 Blender Foundation · "}
-            <a className="underline underline-offset-4 hover:text-foreground" href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">CC BY 3.0</a>
-          </figcaption>
-        )}
-      </figure>
-      {notes.length > 0 && (
+      <section aria-label="Module video" className="min-w-0">
+        <CourseVideo video={{ id: `${course.slug}:${lesson.slug}`, title: lesson.title, source: lesson.video }} />
+      </section>
+      {(hasNotes || course.canEdit) && (
         <article aria-labelledby="lesson-notes" className="flex min-w-0 max-w-prose flex-col gap-5">
-          <h2 id="lesson-notes" className="font-heading text-xl font-semibold tracking-tight">Lesson notes</h2>
-          <div className="flex flex-col gap-5 text-base/7 wrap-anywhere">
-            {notes.map((paragraph, paragraphIndex) => (
-              <p key={paragraphIndex} className="whitespace-pre-line">{paragraph}</p>
-            ))}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="lesson-notes" className="font-heading text-xl font-semibold tracking-tight">Lesson notes</h2>
+            {course.canEdit && (
+              <Link href={`${courseHref}/${lesson.slug}/notes`} className={buttonVariants({ variant: "outline" })}>Edit notes</Link>
+            )}
           </div>
+          {hasNotes ? <LessonNotes source={lesson.body} /> : <p className="text-sm text-muted-foreground">No lesson notes yet.</p>}
         </article>
       )}
       <nav aria-label="Module navigation" className="grid gap-3 border-t pt-5 sm:grid-cols-2">

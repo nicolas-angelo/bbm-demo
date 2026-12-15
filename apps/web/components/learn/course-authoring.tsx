@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 
-import { createCourse, createCourseModule } from "@/app/(dashboard)/learn/actions";
+import { createCourse, createCourseModule, saveModuleNotes } from "@/app/(dashboard)/learn/actions";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -78,10 +78,7 @@ export function ModuleCreationForm({ courseSlug }: { courseSlug: string }) {
               <FieldLabel htmlFor="module-description">Description</FieldLabel>
               <Textarea id="module-description" name="description" value={draft.description} onChange={(event) => setDraft({ ...draft, description: event.target.value })} maxLength={500} rows={2} required />
             </Field>
-            <Field>
-              <FieldLabel htmlFor="module-body">Module notes</FieldLabel>
-              <Textarea id="module-body" name="body" value={draft.body} onChange={(event) => setDraft({ ...draft, body: event.target.value })} maxLength={20000} rows={5} />
-            </Field>
+            <LessonNotesField value={draft.body} onChange={(body) => setDraft({ ...draft, body })} />
             <FieldGroup className="grid gap-5 sm:grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="module-source">Video source</FieldLabel>
@@ -102,6 +99,43 @@ export function ModuleCreationForm({ courseSlug }: { courseSlug: string }) {
           </FieldGroup>
         </CardContent>
         <FormFooter back={`/learn/${encodeURIComponent(courseSlug)}`} error={state.error} pending={pending} label="Create module" />
+      </Card>
+    </form>
+  );
+}
+
+function LessonNotesField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  return (
+    <Field>
+      <FieldLabel htmlFor="module-body">Lesson notes (MDX)</FieldLabel>
+      <Textarea
+        id="module-body"
+        name="body"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        maxLength={20000}
+        rows={8}
+        className="font-mono"
+        aria-describedby="lesson-notes-format"
+      />
+      <FieldDescription id="lesson-notes-format">
+        Use Markdown for headings, lists, links, and code. Wrap a callout in <code>{"<Callout>…</Callout>"}</code>.
+      </FieldDescription>
+    </Field>
+  );
+}
+
+export function LessonNotesForm({ courseSlug, moduleSlug, body }: { courseSlug: string; moduleSlug: string; body: string }) {
+  const [state, action, pending] = useActionState(saveModuleNotes.bind(null, courseSlug, moduleSlug), {});
+  const [draft, setDraft] = useState(body);
+
+  return (
+    <form action={action}>
+      <Card>
+        <CardContent>
+          <LessonNotesField value={draft} onChange={setDraft} />
+        </CardContent>
+        <FormFooter back={`/learn/${courseSlug}/${moduleSlug}`} error={state.error} pending={pending} label="Save notes" />
       </Card>
     </form>
   );

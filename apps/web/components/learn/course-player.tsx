@@ -1,12 +1,11 @@
 "use client";
 
 import type { VideoSource } from "@repo/shared/learn";
-import { Maximize2, Play, X } from "lucide-react";
-import Link from "next/link";
+import { Maximize2, Minimize2, Play, X } from "lucide-react";
 import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 import { CoursePlayerMedia } from "./course-player-media";
@@ -14,7 +13,6 @@ import { CoursePlayerMedia } from "./course-player-media";
 type CourseVideoInfo = {
   id: string;
   title: string;
-  href: string;
   source: VideoSource;
 };
 
@@ -94,10 +92,10 @@ export function CourseVideo({ video }: { video: CourseVideoInfo }) {
   if (!context) throw new Error("CourseVideo requires a CoursePlayerProvider");
 
   const { activeId, attach, select } = context;
-  const { id, title, href, source: { type, url } } = video;
+  const { id, title, source: { type, url } } = video;
   const attachRef = useCallback((element: HTMLDivElement | null) => {
-    if (element) return attach({ id, title, href, source: { type, url } }, element);
-  }, [attach, href, id, title, type, url]);
+    if (element) return attach({ id, title, source: { type, url } }, element);
+  }, [attach, id, title, type, url]);
 
   return (
     <div
@@ -127,6 +125,7 @@ function PlayerViewport({ video, anchor, playing, setPlaying, close }: {
 }) {
   const viewport = useRef<HTMLElement>(null);
   const [visibleAnchor, setVisibleAnchor] = useState<HTMLDivElement | null>(null);
+  const [expanded, setExpanded] = useState(false);
   const inline = anchor !== null && visibleAnchor === anchor;
   const floating = playing && !inline;
   const handlePlaying = useCallback((value: boolean) => setPlaying(video.id, value), [setPlaying, video.id]);
@@ -179,28 +178,14 @@ function PlayerViewport({ video, anchor, playing, setPlaying, close }: {
       className={cn(
         "fixed overflow-hidden rounded-xl",
         floating
-          ? "right-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 w-[min(21rem,calc(100vw-1.5rem))] border border-border bg-card text-card-foreground shadow-xl sm:right-5 sm:bottom-5"
+          ? "right-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 border border-border bg-black shadow-xl sm:right-5 sm:bottom-5"
           : "top-(--course-player-top) left-(--course-player-left) z-10 h-(--course-player-height) w-(--course-player-width)",
+        floating && (expanded
+          ? "w-[min(42rem,calc(100vw-2.5rem),160dvh)]"
+          : "w-[min(17rem,calc(100vw-1.5rem))] sm:w-84"),
         !inline && !floating && "invisible",
       )}
     >
-      {floating && (
-        <div className="flex items-center gap-1 px-2 py-1">
-          <p className="min-w-0 flex-1 truncate px-1 text-xs font-medium">{video.title}</p>
-          {anchor ? (
-            <Button type="button" variant="ghost" size="icon-sm" aria-label="Return to course video" onClick={() => anchor.scrollIntoView({ block: "start" })}>
-              <Maximize2 aria-hidden="true" />
-            </Button>
-          ) : (
-            <Link href={video.href} className={buttonVariants({ variant: "ghost", size: "icon-sm" })} aria-label="Return to course video">
-              <Maximize2 aria-hidden="true" />
-            </Link>
-          )}
-          <Button type="button" variant="ghost" size="icon-sm" aria-label="Close course player" onClick={close}>
-            <X aria-hidden="true" />
-          </Button>
-        </div>
-      )}
       <div
         key={`${video.id}:${video.source.type}:${video.source.url}`}
         className={cn(
@@ -211,6 +196,23 @@ function PlayerViewport({ video, anchor, playing, setPlaying, close }: {
       >
         <CoursePlayerMedia source={video.source} title={video.title} onPlaying={handlePlaying} />
       </div>
+      {floating && (
+        <div className="absolute top-1.5 right-1.5 flex gap-1">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="bg-black/35 text-white hover:bg-black/60 hover:text-white dark:hover:bg-black/60"
+            aria-label={expanded ? "Shrink course player" : "Enlarge course player"}
+            onClick={() => setExpanded((value) => !value)}
+          >
+            {expanded ? <Minimize2 aria-hidden="true" /> : <Maximize2 aria-hidden="true" />}
+          </Button>
+          <Button type="button" variant="ghost" size="icon" className="bg-black/35 text-white hover:bg-black/60 hover:text-white dark:hover:bg-black/60" aria-label="Close course player" onClick={close}>
+            <X aria-hidden="true" />
+          </Button>
+        </div>
+      )}
     </section>
   );
 }

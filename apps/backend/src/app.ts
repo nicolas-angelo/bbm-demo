@@ -1,5 +1,5 @@
 import { applicationFields, interviewFields, newApplication, newInterview } from "@repo/shared";
-import { learningSlug, newCourse, newCourseModule } from "@repo/shared/learn";
+import { learningSlug, moduleNotesUpdate, newCourse, newCourseModule } from "@repo/shared/learn";
 import { resumeFields } from "@repo/shared/resume";
 import { Hono, type MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
@@ -22,7 +22,7 @@ export function createApp(store: TrackerStore, authenticate: (request: Request) 
     await next();
   };
   app.use("/applications/*", requireUser, bodyLimit({ maxSize: 64 * 1024 }));
-  app.use("/courses/*", requireUser, bodyLimit({ maxSize: 64 * 1024 }));
+  app.use("/courses/*", requireUser, bodyLimit({ maxSize: 160 * 1024 }));
   app.use("/resume", requireUser, bodyLimit({ maxSize: 2 * 1024 * 1024 }));
   app.onError((error, c) => {
     if (c.req.path.startsWith("/courses")) {
@@ -72,6 +72,16 @@ export function createApp(store: TrackerStore, authenticate: (request: Request) 
     return created.status === "created"
       ? c.json({ slug: created.slug }, 201)
       : c.json({ error: "That module slug is already taken." }, 409);
+  });
+
+  app.put("/courses/:courseSlug/modules/:moduleSlug/notes", async (c) => {
+    const course = learningSlug.safeParse(c.req.param("courseSlug"));
+    const module = learningSlug.safeParse(c.req.param("moduleSlug"));
+    if (!course.success || !module.success) return c.json({ error: "Module not found." }, 404);
+    const notes = moduleNotesUpdate.safeParse(await c.req.json().catch(() => null));
+    if (!notes.success) return c.json({ error: "Lesson notes must be 20,000 characters or fewer." }, 400);
+    const saved = await store.updateModuleNotes(c.get("userId"), course.data, module.data, notes.data.body);
+    return saved ? c.json({ ok: true }) : c.json({ error: "Module not found." }, 404);
   });
 
   app.get("/applications", async (c) => c.json(await store.list(c.get("userId"))));
