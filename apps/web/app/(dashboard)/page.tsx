@@ -4,8 +4,10 @@ import { Suspense } from "react";
 
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { catalogCourses, interviewPrompts, jobPostings } from "@/lib/learning";
-import { applicationDetailPath } from "@/lib/navigation";
+import { BackendError } from "@/lib/backend";
+import { listCourses } from "@/lib/courses";
+import { interviewPrompts, jobPostings } from "@/lib/learning";
+import { applicationDetailPath, navigation } from "@/lib/navigation";
 import { nextFollowUp, TrackerError } from "@/lib/tracker";
 import { formatTrackerDate } from "@/lib/tracker-date";
 
@@ -22,9 +24,8 @@ const areas = [
     title: "Engineering skills",
     description: "Build foundations and deepen your technical craft.",
     icon: BookOpen,
-    href: "/courses/catalog",
+    href: navigation.learn.href,
     action: "Explore courses",
-    previews: catalogCourses.map((course) => ({ title: course.title, detail: `${course.category} · ${course.totalLessons} lessons` })),
   },
   {
     title: "Interview prep",
@@ -48,6 +49,25 @@ async function NextFollowUp() {
       <CalendarClock className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
       <span className="min-w-0 break-words"><strong>Next follow-up · {formatTrackerDate(followUp.followUpOn)}</strong><br />{followUp.nextAction ?? `Follow up with ${followUp.company}`} · {followUp.role}</span>
     </Link>
+  );
+}
+
+async function CoursePreviews() {
+  const courses = await listCourses().catch((error) => {
+    if (error instanceof BackendError) return [];
+    throw error;
+  });
+  if (!courses.length) return null;
+
+  return (
+    <ul className="divide-y border-y">
+      {courses.slice(0, 3).map((course) => (
+        <li key={course.slug} className="flex flex-col gap-1 py-3">
+          <Link href={`/learn/${encodeURIComponent(course.slug)}`} className="w-fit text-sm font-medium hover:underline">{course.title}</Link>
+          <span className="text-xs text-muted-foreground">{course.category} · {course.moduleCount} {course.moduleCount === 1 ? "module" : "modules"}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -80,14 +100,14 @@ export default function DashboardPage() {
             </CardHeader>
             <CardContent className="flex flex-1 flex-col gap-3">
               {href === "/jobs" && <Suspense fallback={null}><NextFollowUp /></Suspense>}
-              <ul className="divide-y border-y">
+              {previews ? <ul className="divide-y border-y">
                 {previews.map((preview) => (
                   <li key={preview.title} className="flex flex-col gap-1 py-3">
                     <span className="text-sm font-medium">{preview.title}</span>
                     <span className="text-xs text-muted-foreground">{preview.detail}</span>
                   </li>
                 ))}
-              </ul>
+              </ul> : <Suspense fallback={null}><CoursePreviews /></Suspense>}
             </CardContent>
             <CardFooter className="flex-wrap gap-2">
               <Link href={href} className={buttonVariants({ variant: "outline", className: "w-full justify-between" })}>

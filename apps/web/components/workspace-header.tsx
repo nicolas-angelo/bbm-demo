@@ -12,8 +12,13 @@ import { courseLinks, navigation, toolLinks, toolsLabel } from "@/lib/navigation
 export function WorkspaceHeader() {
   const pathname = usePathname();
   const isApplication = pathname.startsWith(`${navigation.tracker.href}/`);
-  const page = isApplication ? { label: "Application details" } : Object.values(navigation).find((item) => item.href === pathname);
-  const parent = isApplication ? navigation.tracker : courseLinks.some((item) => item.href === pathname)
+  const learningPath = pathname.startsWith(`${navigation.learn.href}/`) ? pathname.slice(navigation.learn.href.length + 1).split("/") : [];
+  const learningLabel = learningPath[1] === "new" ? "New module" : learningPath[0] === "new" ? "New course"
+    : learningPath.length === 1 ? "Course overview" : "Module";
+  const page = isApplication ? { label: "Application details" } : learningPath.length
+    ? { label: learningLabel }
+    : Object.values(navigation).find((item) => item.href === pathname);
+  const parent = isApplication ? navigation.tracker : learningPath.length ? navigation.learn : courseLinks.some((item) => item.href === pathname)
     ? navigation.courses
     : pathname === navigation.tracker.href ? { href: navigation.jobs.href, label: "Jobs" } : null;
 

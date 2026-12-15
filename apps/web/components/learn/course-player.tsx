@@ -1,0 +1,216 @@
+"use client";
+
+import type { VideoSource } from "@repo/shared/learn";
+import { Maximize2, Play, X } from "lucide-react";
+import Link from "next/link";
+import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+
+import { Button, buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+import { CoursePlayerMedia } from "./course-player-media";
+
+type CourseVideoInfo = {
+  id: string;
+  title: string;
+  href: string;
+  source: VideoSource;
+};
+
+type VideoAnchor = { id: string; element: HTMLDivElement };
+type PlayerState = {
+  anchor: VideoAnchor | null;
+  active: CourseVideoInfo | null;
+  playing: boolean;
+  closedId?: string;
+};
+
+type CoursePlayerContext = {
+  activeId?: string;
+  attach(video: CourseVideoInfo, element: HTMLDivElement): () => void;
+  select(video: CourseVideoInfo): void;
+};
+
+const PlayerContext = createContext<CoursePlayerContext | null>(null);
+const inlineVisibilityThreshold = 0.15;
+
+export function CoursePlayerProvider({ children }: { children: ReactNode }) {
+  const [state, setState] = useState<PlayerState>({ anchor: null, active: null, playing: false });
+
+  const attach = useCallback((video: CourseVideoInfo, element: HTMLDivElement) => {
+    setState((current) => {
+      const preservePlayer = current.playing || current.active?.id === video.id || current.closedId === video.id;
+      return {
+        ...current,
+        anchor: { id: video.id, element },
+        active: preservePlayer ? current.active : video,
+        closedId: current.closedId === video.id ? video.id : undefined,
+      };
+    });
+
+    return () => {
+      setState((current) => current.anchor?.element === element ? { ...current, anchor: null } : current);
+    };
+  }, []);
+
+  const select = useCallback((video: CourseVideoInfo) => {
+    setState((current) => ({ ...current, active: video, playing: false, closedId: undefined }));
+  }, []);
+
+  const setPlaying = useCallback((id: string, playing: boolean) => {
+    setState((current) => {
+      if (current.active?.id !== id || current.playing === playing) return current;
+      return { ...current, playing };
+    });
+  }, []);
+
+  const close = useCallback(() => {
+    setState((current) => ({ ...current, closedId: current.active?.id, active: null, playing: false }));
+  }, []);
+
+  const active = state.active;
+  const anchor = active?.id === state.anchor?.id ? state.anchor?.element ?? null : null;
+
+  return (
+    <PlayerContext.Provider value={{ activeId: active?.id, attach, select }}>
+      {children}
+      {active && createPortal(
+        <PlayerViewport
+          video={active}
+          anchor={anchor}
+          playing={state.playing}
+          setPlaying={setPlaying}
+          close={close}
+        />,
+        document.body,
+      )}
+    </PlayerContext.Provider>
+  );
+}
+
+export function CourseVideo({ video }: { video: CourseVideoInfo }) {
+  const context = useContext(PlayerContext);
+  if (!context) throw new Error("CourseVideo requires a CoursePlayerProvider");
+
+  const { activeId, attach, select } = context;
+  const { id, title, href, source: { type, url } } = video;
+  const attachRef = useCallback((element: HTMLDivElement | null) => {
+    if (element) return attach({ id, title, href, source: { type, url } }, element);
+  }, [attach, href, id, title, type, url]);
+
+  return (
+    <div
+      ref={attachRef}
+      data-course-video-anchor=""
+      className={cn(
+        "grid aspect-video w-full scroll-mt-5 place-items-center rounded-xl border bg-muted",
+        type === "youtube" && "min-h-[200px]",
+      )}
+    >
+      {activeId !== id && (
+        <Button type="button" variant="outline" onClick={() => select(video)}>
+          <Play data-icon="inline-start" aria-hidden="true" />
+          Load video
+        </Button>
+      )}
+    </div>
+  );
+}
+
+function PlayerViewport({ video, anchor, playing, setPlaying, close }: {
+  video: CourseVideoInfo;
+  anchor: HTMLDivElement | null;
+  playing: boolean;
+  setPlaying: (id: string, playing: boolean) => void;
+  close: () => void;
+}) {
+  const viewport = useRef<HTMLElement>(null);
+  const [visibleAnchor, setVisibleAnchor] = useState<HTMLDivElement | null>(null);
+  const inline = anchor !== null && visibleAnchor === anchor;
+  const floating = playing && !inline;
+  const handlePlaying = useCallback((value: boolean) => setPlaying(video.id, value), [setPlaying, video.id]);
+
+  useLayoutEffect(() => {
+    const player = viewport.current;
+    if (!anchor || !player) return;
+
+    let frame = 0;
+    const measure = () => {
+      const rect = anchor.getBoundingClientRect();
+      player.style.setProperty("--course-player-top", `${rect.top}px`);
+      player.style.setProperty("--course-player-left", `${rect.left}px`);
+      player.style.setProperty("--course-player-width", `${rect.width}px`);
+      player.style.setProperty("--course-player-height", `${rect.height}px`);
+    };
+    const scheduleMeasure = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(measure);
+    };
+
+    measure();
+    const intersections = new IntersectionObserver(([entry]) => {
+      measure();
+      setVisibleAnchor(entry.intersectionRatio >= inlineVisibilityThreshold ? anchor : null);
+    }, { threshold: inlineVisibilityThreshold });
+    intersections.observe(anchor);
+
+    const resize = new ResizeObserver(scheduleMeasure);
+    resize.observe(anchor);
+    resize.observe(document.body);
+    window.addEventListener("resize", scheduleMeasure);
+    window.addEventListener("scroll", scheduleMeasure, { capture: true, passive: true });
+
+    return () => {
+      intersections.disconnect();
+      resize.disconnect();
+      cancelAnimationFrame(frame);
+      window.removeEventListener("resize", scheduleMeasure);
+      window.removeEventListener("scroll", scheduleMeasure, true);
+    };
+  }, [anchor]);
+
+  return (
+    <section
+      ref={viewport}
+      aria-label={floating ? "Floating course player" : "Course player"}
+      aria-hidden={!inline && !floating}
+      data-course-player={floating ? "floating" : inline ? "inline" : "hidden"}
+      className={cn(
+        "fixed overflow-hidden rounded-xl",
+        floating
+          ? "right-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 w-[min(21rem,calc(100vw-1.5rem))] border border-border bg-card text-card-foreground shadow-xl sm:right-5 sm:bottom-5"
+          : "top-(--course-player-top) left-(--course-player-left) z-10 h-(--course-player-height) w-(--course-player-width)",
+        !inline && !floating && "invisible",
+      )}
+    >
+      {floating && (
+        <div className="flex items-center gap-1 px-2 py-1">
+          <p className="min-w-0 flex-1 truncate px-1 text-xs font-medium">{video.title}</p>
+          {anchor ? (
+            <Button type="button" variant="ghost" size="icon-sm" aria-label="Return to course video" onClick={() => anchor.scrollIntoView({ block: "start" })}>
+              <Maximize2 aria-hidden="true" />
+            </Button>
+          ) : (
+            <Link href={video.href} className={buttonVariants({ variant: "ghost", size: "icon-sm" })} aria-label="Return to course video">
+              <Maximize2 aria-hidden="true" />
+            </Link>
+          )}
+          <Button type="button" variant="ghost" size="icon-sm" aria-label="Close course player" onClick={close}>
+            <X aria-hidden="true" />
+          </Button>
+        </div>
+      )}
+      <div
+        key={`${video.id}:${video.source.type}:${video.source.url}`}
+        className={cn(
+          "relative w-full bg-black",
+          floating ? "aspect-video" : "h-full",
+          floating && video.source.type === "youtube" && "min-h-[200px]",
+        )}
+      >
+        <CoursePlayerMedia source={video.source} title={video.title} onPlaying={handlePlaying} />
+      </div>
+    </section>
+  );
+}
