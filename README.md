@@ -42,3 +42,14 @@ The dashboard route group requires a Clerk session. The BBM development instance
 Enable LinkedIn OIDC in Clerk with your own LinkedIn developer app credentials so Clerk can return the member’s OAuth token. Members who connected using Clerk’s shared credentials can reauthorize after that change. Standard LinkedIn OIDC supplies name and email. LinkedIn restricts access to extended profile fields such as the bio and work history. Members can enter those fields directly in Resume Builder.
 
 Resume Builder saves one resume per Clerk user in the same embedded database as the tracker. Resync updates the draft with available LinkedIn fields. The member reviews and saves the draft to update the stored resume.
+
+## Edges LinkedIn endpoints
+
+Set `EDGES_API_KEY` in the root `.env.local` for development or in the web server environment for deployment. The routes require a BBM Clerk session and use Edges-managed access. Send a JSON body such as `{"profileUrl":"https://www.linkedin.com/in/example"}`.
+
+| Endpoint | Result |
+| --- | --- |
+| `POST /api/edges/linkedin/profile` | Name, headline, bio, location, and current role when available |
+| `POST /api/edges/linkedin/experiences` | One page of work history and a `nextCursor`. Send it as `cursor` with the same `profileUrl` to continue. A `null` cursor marks the last page. |
+
+The endpoints return data for the caller to review. They do not update a saved resume. See the Edges [profile](https://docs.edges.run/v1/api/actions/linkedin-extract-people) and [work-history](https://docs.edges.run/v1/api/actions/linkedin-extract-people-experiences) API references.
