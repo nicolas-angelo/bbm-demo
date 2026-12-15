@@ -1,0 +1,22 @@
+{
+  "name": "@bbm/backend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun --watch src/index.ts",
+    "build": "bun build src/index.ts --target=bun --outdir=dist --packages=external",
+    "start": "bun dist/index.js",
+    "typecheck": "bun --bun tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@bbm/tracker": "workspace:*",
+    "@clerk/backend": "^3.39.0",
+    "@tursodatabase/database": "^0.8.4",
+    "hono": "^5.0.3"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "typescript": "^5"
+  }
+}

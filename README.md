@@ -1,28 +1,37 @@
 # BBM
 
-An engineering dashboard for finding roles, sharpening technical skills, and preparing for interviews. The inset sidebar uses shadcn on Base UI.
+An engineering dashboard for finding roles, sharpening technical skills, and preparing for interviews.
+
+## Development
+
+BBM is a Bun workspace managed by Turborepo. Run the following from the repository root.
 
 ```bash
 bun install
-bun run dev
+bun dev
 ```
 
-Open <http://localhost:3000>.
+- `apps/web` runs the Next.js application with shadcn Base UI at <http://localhost:3000>.
+- `apps/backend` runs the Bun/Hono tracker API at <http://127.0.0.1:3001>.
+- `packages/tracker` contains the shared tracker schemas and types.
 
-Clerk uses the BBM development instance. To refresh the local credentials in a linked checkout, run `bunx clerk env pull --instance dev --file .env.local`.
+The root `.env.local` contains the existing BBM Clerk development keys. To refresh the credentials in a linked checkout, run `bunx clerk env pull --instance dev --file .env.local`. The API verifies the same Clerk session on each tracker request and uses its user ID to scope the data. `BBM_WEB_ORIGINS` can override the comma-separated list of allowed web origins.
 
-All pages in `app/(dashboard)` require a Clerk session, including `/`. The shared layout and each page check the session on the server. `/auth/sign-in` is public and handles both sign-in and account creation.
+Turso runs embedded in the API and creates `apps/backend/data/bbm.sqlite` locally. No Turso account, daemon, or credentials are needed. Set `TRACKER_DB_PATH` to choose a different local file. Keep the database file on a persistent volume when deploying. The file and its journal live outside Git.
 
-The BBM development instance supports email verification codes and Google for sign-in and account creation. Once signed in, use the sidebar account menu to open **Manage account** and enroll a passkey in **Security**.
+`bun run build`, `bun run typecheck`, `bun run lint`, and `bun run test` verify the workspace. `bun run start` starts both production builds locally.
+
+## Routes
 
 | Route | View |
 | --- | --- |
-| `/` | Dashboard overview |
+| `/` | Engineering dashboard and next application follow-up |
 | `/courses/my-courses` | Enrolled courses and sample progress |
 | `/courses/catalog` | Courses available to browse |
-| `/jobs` | Sample job postings |
+| `/jobs` | Job postings with quick tracking |
+| `/jobs/tracker` | Private application, interview, and follow-up tracker |
 | `/interviews` | Coding, system design, and behavioral practice prompts |
 | `/assistant` | Empty Assistant view |
-| `/auth/sign-in` | Clerk sign-in and account creation |
+| `/auth/sign-in` | Public Clerk sign-in and account creation |
 
-The header theme menu offers Light, Dark, and System. Geist Sans and JetBrains Mono are bundled locally. The demo fixtures live in `lib/learning.ts`.
+The dashboard route group requires a Clerk session. The BBM development instance supports email verification codes and Google. Use the sidebar’s **Manage account** action to enroll a passkey under **Security**. The theme button switches between light and dark mode. Geist Sans and JetBrains Mono are bundled locally.

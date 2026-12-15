@@ -1,0 +1,19 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  "globalDependencies": [".env.local"],
+  "globalPassThroughEnv": ["CLERK_SECRET_KEY", "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY", "TRACKER_API_URL", "TRACKER_DB_PATH", "BBM_WEB_ORIGINS", "API_HOST", "API_PORT", "PORT"],
+  "tasks": {
+    "dev": { "cache": false, "persistent": true },
+    "build": {
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", ".env*"],
+      "env": ["NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY"],
+      "outputs": [".next/**", "!.next/cache/**", "dist/**"]
+    },
+    "start": { "cache": false, "persistent": true },
+    "lint": {},
+    "typecheck": {},
+    "@bbm/web#typecheck": { "outputs": [".next/types/**"] },
+    "test": {}
+  }
+}

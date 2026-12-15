@@ -39,3 +39,10 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Turborepo and workspace outputs
+.turbo/
+node_modules/
+.next/
+apps/backend/dist/
+apps/backend/data/
