@@ -115,21 +115,23 @@ export function LessonWatchView({ video, lessonPath, children, details }: {
 
   return (
     <LessonSheetContext.Provider value={{ collapsed, setCollapsed: (value) => setCollapsedPath(value ? pathname : null) }}>
-      <section
-        aria-label="Module video"
-        className={cn("grid items-center bg-black", collapsed && "max-md:min-h-[calc(100dvh-7rem)]")}
-      >
-        <div ref={attachRef} data-course-video-anchor="" className="grid aspect-video w-full place-items-center">
-          {activeId !== id && (
-            <Button type="button" variant="outline" onClick={() => select(video)}>
-              <Play data-icon="inline-start" aria-hidden="true" />
-              Load video
-            </Button>
-          )}
-        </div>
-      </section>
-      {children}
-      {pathname === `${lessonPath}/details` && details}
+      <div className={cn(pathname === lessonPath && "max-md:min-h-[calc(100dvh-3.5rem)] max-md:bg-black")}>
+        <section
+          aria-label="Module video"
+          className={cn("grid items-center bg-black", collapsed && "max-md:min-h-[calc(100dvh-7rem)]")}
+        >
+          <div ref={attachRef} data-course-video-anchor="" className="grid aspect-video w-full place-items-center">
+            {activeId !== id && (
+              <Button type="button" variant="outline" onClick={() => select(video)}>
+                <Play data-icon="inline-start" aria-hidden="true" />
+                Load video
+              </Button>
+            )}
+          </div>
+        </section>
+        {children}
+        {pathname === `${lessonPath}/details` && details}
+      </div>
     </LessonSheetContext.Provider>
   );
 }
