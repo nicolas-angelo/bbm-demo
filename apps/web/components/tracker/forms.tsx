@@ -8,9 +8,11 @@ import { useActionState, useEffect, useId, useState, type FormEvent, type ReactN
 
 import { saveApplication, saveInterview, type TrackerActionState } from "@/app/(dashboard)/jobs/tracker/actions";
 import { Button } from "@/components/ui/button";
+import { CardContent, CardFooter } from "@/components/ui/card";
 import { Field, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { SheetFooter } from "@/components/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { applicationDetailPath } from "@/lib/navigation";
@@ -65,6 +67,7 @@ export function ApplicationForm({ application, requestId, onCancel, interviews, 
   const router = useRouter();
   const formId = useId();
   const inSheet = Boolean(onCancel);
+  const Footer = inSheet ? SheetFooter : "footer";
   const isLastStep = step === applicationSteps.length - 1;
   const busy = pending || Boolean(state.applicationId);
 
@@ -185,10 +188,10 @@ export function ApplicationForm({ application, requestId, onCancel, interviews, 
         </TabsContent>
       </Tabs>
       {(!application || !isLastStep) && (
-        <footer className={cn(
-          "flex shrink-0 flex-wrap items-center gap-3 pt-5",
-          inSheet && "flex-col items-stretch border-t bg-popover px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6",
-        )}>
+        <Footer className={inSheet
+          ? "shrink-0 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6"
+          : "flex shrink-0 flex-wrap items-center gap-3 pt-5"}
+        >
           {(application || isLastStep) && <SaveStatus state={state} />}
           <Button type="submit" form={formId} disabled={busy}>
             {busy ? "Saving…" : application ? "Save changes" : isLastStep ? "Add application" : "Next"}
@@ -199,46 +202,54 @@ export function ApplicationForm({ application, requestId, onCancel, interviews, 
               <Button type="button" variant="outline" className="flex-1" disabled={busy} onClick={onCancel}>Cancel</Button>
             </div>
           )}
-        </footer>
+        </Footer>
       )}
     </div>
   );
 }
 
-export function InterviewForm({ applicationId, round, requestId }: { applicationId: string; round?: Interview; requestId?: string }) {
+export function InterviewForm({ applicationId, round, requestId, children }: {
+  applicationId: string;
+  round?: Interview;
+  requestId?: string;
+  children?: ReactNode;
+}) {
   const [state, action, pending] = useActionState(saveInterview.bind(null, applicationId, round?.id ?? null), {});
   const [values, setValues] = useState({ name: round?.name ?? "", kind: round?.kind ?? "coding", scheduledOn: round?.scheduledOn ?? "", notes: round?.notes ?? "" });
   const prefix = useId();
 
   return (
-    <form action={action} className="flex flex-col gap-4">
+    <form action={action} className="flex flex-col gap-(--card-spacing)">
       {requestId && <input type="hidden" name="requestId" value={requestId} />}
-      <FieldGroup className="gap-3">
-        <Field>
-          <FieldLabel htmlFor={`${prefix}-name`}>Round name</FieldLabel>
-          <Input id={`${prefix}-name`} name="name" required maxLength={160} value={values.name} onChange={(event) => setValues((previous) => ({ ...previous, name: event.target.value }))} />
-        </Field>
-        <div className="grid gap-3 sm:grid-cols-2">
+      <CardContent className="flex flex-col gap-3">
+        {children}
+        <FieldGroup className="gap-3">
           <Field>
-            <FieldLabel htmlFor={`${prefix}-kind`}>Interview type</FieldLabel>
-            <NativeSelect id={`${prefix}-kind`} name="kind" className="w-full" value={values.kind} onChange={(event) => setValues((previous) => ({ ...previous, kind: event.target.value as Interview["kind"] }))}>
-              {interviewKinds.map((kind) => <NativeSelectOption key={kind} value={kind}>{interviewLabels[kind]}</NativeSelectOption>)}
-            </NativeSelect>
+            <FieldLabel htmlFor={`${prefix}-name`}>Round name</FieldLabel>
+            <Input id={`${prefix}-name`} name="name" required maxLength={160} value={values.name} onChange={(event) => setValues((previous) => ({ ...previous, name: event.target.value }))} />
           </Field>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field>
+              <FieldLabel htmlFor={`${prefix}-kind`}>Interview type</FieldLabel>
+              <NativeSelect id={`${prefix}-kind`} name="kind" className="w-full" value={values.kind} onChange={(event) => setValues((previous) => ({ ...previous, kind: event.target.value as Interview["kind"] }))}>
+                {interviewKinds.map((kind) => <NativeSelectOption key={kind} value={kind}>{interviewLabels[kind]}</NativeSelectOption>)}
+              </NativeSelect>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor={`${prefix}-date`}>Interview date</FieldLabel>
+              <Input id={`${prefix}-date`} type="date" name="scheduledOn" value={values.scheduledOn} onChange={(event) => setValues((previous) => ({ ...previous, scheduledOn: event.target.value }))} />
+            </Field>
+          </div>
           <Field>
-            <FieldLabel htmlFor={`${prefix}-date`}>Interview date</FieldLabel>
-            <Input id={`${prefix}-date`} type="date" name="scheduledOn" value={values.scheduledOn} onChange={(event) => setValues((previous) => ({ ...previous, scheduledOn: event.target.value }))} />
+            <FieldLabel htmlFor={`${prefix}-notes`}>Interview notes</FieldLabel>
+            <Textarea id={`${prefix}-notes`} name="notes" rows={2} maxLength={8000} value={values.notes} onChange={(event) => setValues((previous) => ({ ...previous, notes: event.target.value }))} />
           </Field>
-        </div>
-        <Field>
-          <FieldLabel htmlFor={`${prefix}-notes`}>Interview notes</FieldLabel>
-          <Textarea id={`${prefix}-notes`} name="notes" rows={2} maxLength={8000} value={values.notes} onChange={(event) => setValues((previous) => ({ ...previous, notes: event.target.value }))} />
-        </Field>
-      </FieldGroup>
-      <div className="flex flex-wrap items-center gap-3">
+        </FieldGroup>
+      </CardContent>
+      <CardFooter className="flex-wrap gap-3">
         <Button type="submit" variant="outline" disabled={pending}>{pending ? "Saving…" : round ? "Save interview" : "Add interview"}</Button>
         <SaveStatus state={state} />
-      </div>
+      </CardFooter>
     </form>
   );
 }

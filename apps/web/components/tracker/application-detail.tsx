@@ -3,11 +3,12 @@
 import { interviewLabels, stageLabels, type Application, type InterviewKind } from "@bbm/tracker";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { CompanyMedia } from "@/components/tracker/company-media";
 import { ApplicationForm, InterviewForm } from "@/components/tracker/forms";
 import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
 import { Item, ItemContent, ItemTitle } from "@/components/ui/item";
 import { Separator } from "@/components/ui/separator";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -75,23 +76,19 @@ function ApplicationInterviews({ application, requestId }: ApplicationDetailProp
         {application.interviews.map((round) => {
           const prep = prepLinks[round.kind];
           return (
-            <details key={round.id} className="rounded-xl border px-3 py-2">
-              <summary className="cursor-pointer break-words text-sm font-medium">
-                {round.name} <span className="font-normal text-muted-foreground">· {interviewLabels[round.kind]}{round.scheduledOn && ` · ${formatTrackerDate(round.scheduledOn)}`}</span>
-              </summary>
-              <div className="flex flex-col gap-3 pt-3">
+            <InterviewRoundCard
+              key={round.id}
+              title={<>{round.name} <span className="font-normal text-muted-foreground">· {interviewLabels[round.kind]}{round.scheduledOn && ` · ${formatTrackerDate(round.scheduledOn)}`}</span></>}
+            >
+              <InterviewForm applicationId={application.id} round={round}>
                 {prep && <Link href={prep} className="w-fit text-sm font-medium underline underline-offset-4">Practice {interviewLabels[round.kind].toLowerCase()}</Link>}
-                <InterviewForm applicationId={application.id} round={round} />
-              </div>
-            </details>
+              </InterviewForm>
+            </InterviewRoundCard>
           );
         })}
-        <details className="rounded-xl border px-3 py-2">
-          <summary className="cursor-pointer text-sm font-medium">Add interview round</summary>
-          <div className="pt-3">
-            <InterviewForm key={application.interviews.length} applicationId={application.id} requestId={requestId} />
-          </div>
-        </details>
+        <InterviewRoundCard title="Add interview round">
+          <InterviewForm key={application.interviews.length} applicationId={application.id} requestId={requestId} />
+        </InterviewRoundCard>
       </section>
       <Separator className="my-5" />
       <section className="flex flex-col gap-3" aria-label="Stage history">
@@ -106,5 +103,18 @@ function ApplicationInterviews({ application, requestId }: ApplicationDetailProp
         </ol>
       </section>
     </>
+  );
+}
+
+function InterviewRoundCard({ title, children }: { title: ReactNode; children: ReactNode }) {
+  return (
+    <Card size="sm" className="py-0">
+      <details>
+        <summary className="cursor-pointer break-words px-(--card-spacing) py-(--card-spacing) text-sm font-medium">
+          {title}
+        </summary>
+        {children}
+      </details>
+    </Card>
   );
 }
