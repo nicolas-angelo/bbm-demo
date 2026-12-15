@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { LessonDetails } from "@/components/learn/lesson-details";
-import type { LessonParams } from "@/lib/courses";
+import type { LessonParams } from "@/lib/lessons";
 
 export const metadata: Metadata = { title: "Lesson details" };
 

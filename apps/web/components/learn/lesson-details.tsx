@@ -3,7 +3,7 @@ import Link from "next/link";
 
 import { LessonNotes } from "@/components/learn/lesson-notes";
 import { buttonVariants } from "@/components/ui/button";
-import { getLesson, type LessonParams } from "@/lib/courses";
+import { getLesson, type LessonParams } from "@/lib/lessons";
 
 export async function LessonDetails({ params }: LessonParams) {
   const { course, lesson, index } = await getLesson(params);

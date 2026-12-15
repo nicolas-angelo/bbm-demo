@@ -2,7 +2,7 @@ import { Suspense, type ReactNode } from "react";
 
 import { LessonWatchView } from "@/components/learn/course-player";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getLesson, type LessonParams } from "@/lib/courses";
+import { getLesson, type LessonParams } from "@/lib/lessons";
 
 type WatchLayoutProps = LessonParams & { children: ReactNode; details: ReactNode };
 

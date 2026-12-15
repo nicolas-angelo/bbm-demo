@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { LessonDetails } from "@/components/learn/lesson-details";
-import { getLesson, type LessonParams } from "@/lib/courses";
+import { getLesson, type LessonParams } from "@/lib/lessons";
 
 export const metadata: Metadata = { title: "Course module" };
 
