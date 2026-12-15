@@ -247,7 +247,9 @@ export function InterviewForm({ applicationId, round, requestId, children }: {
         </FieldGroup>
       </CardContent>
       <CardFooter className="w-full flex-wrap gap-3 px-4 py-3">
-        <Button type="submit" variant="outline" disabled={pending}>{pending ? "Saving…" : round ? "Save interview" : "Add interview"}</Button>
+        <Button type="submit" variant={round ? "outline" : "default"} className={cn(!round && "max-md:w-full")} disabled={pending}>
+          {pending ? "Saving…" : round ? "Save interview" : "Add interview"}
+        </Button>
         <SaveStatus state={state} />
       </CardFooter>
     </form>
