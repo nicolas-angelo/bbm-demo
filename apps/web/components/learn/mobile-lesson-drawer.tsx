@@ -22,9 +22,17 @@ export function MobileLessonDrawer({ children, title, path }: { children: ReactN
   const pathname = usePathname();
   const mobile = useIsMobile();
   const { collapsed, setCollapsed, moveVideo } = useContext(LessonSheetContext);
+  const view = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
 
   if (!mobile || (path && pathname !== path)) return null;
+
+  const syncVideoOffset = () => {
+    if (!sheet.current || !view.current) return;
+    const sheetBottom = sheet.current.getBoundingClientRect().bottom;
+    const viewBottom = view.current.getBoundingClientRect().bottom;
+    moveVideo(Math.max(0, sheetBottom - viewBottom) / 2);
+  };
 
   return (
     <Sheet.Root
@@ -36,6 +44,7 @@ export function MobileLessonDrawer({ children, title, path }: { children: ReactN
     >
       <Sheet.Portal>
         <Sheet.View
+          ref={view}
           contentPlacement="bottom"
           detents="3.5rem"
           swipeDismissal={false}
@@ -43,12 +52,9 @@ export function MobileLessonDrawer({ children, title, path }: { children: ReactN
           onPresentAutoFocus={{ focus: false }}
           onClickOutside={{ dismiss: false }}
           onEscapeKeyDown={{ dismiss: false }}
-          onTravel={() => {
-            if (!sheet.current) return;
-            const bounds = sheet.current.getBoundingClientRect();
-            const viewport = window.visualViewport;
-            const viewportBottom = viewport ? viewport.height + viewport.offsetTop : window.innerHeight;
-            moveVideo(Math.max(0, bounds.bottom - viewportBottom) / 2);
+          onTravel={syncVideoOffset}
+          onTravelStatusChange={(status) => {
+            if (status === "idleInside") requestAnimationFrame(syncVideoOffset);
           }}
           className="z-40 h-(--silk-100-lvh-dvh-pct)"
         >

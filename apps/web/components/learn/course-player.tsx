@@ -188,7 +188,7 @@ function PlayerViewport({ video, anchor, playing, setPlaying, close }: {
 
     const resize = new ResizeObserver(measure);
     resize.observe(anchor);
-    if (anchor.parentElement) resize.observe(anchor.parentElement);
+    if (anchor.parentElement) resize.observe(anchor.parentElement, { box: "border-box" });
     resize.observe(document.body);
     window.addEventListener("resize", scheduleMeasure);
     window.addEventListener("scroll", scheduleMeasure, { capture: true, passive: true });
