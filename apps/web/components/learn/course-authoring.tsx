@@ -10,6 +10,7 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/c
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
+import { navigation } from "@/lib/navigation";
 
 const sourceOptions = {
   vimeo: { label: "Vimeo", placeholder: "https://vimeo.com/1084537", help: "Paste a Vimeo video URL." },
@@ -52,7 +53,7 @@ export function CourseCreationForm() {
             </Field>
           </FieldGroup>
         </CardContent>
-        <FormFooter back="/learn" error={state.error} pending={pending} label="Create course" />
+        <FormFooter back={navigation.catalog.href} error={state.error} pending={pending} label="Create course" />
       </Card>
     </form>
   );

@@ -1,20 +1,97 @@
-import { auth } from "@clerk/nextjs/server";
+import type { CourseSummary } from "@repo/shared/learn";
+import { ArrowUpRight, BookOpen, Braces, Network, Plus, Presentation } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
 
-import { CourseCard, CourseGrid, PageIntro } from "@/components/learning-views";
-import { catalogCourses } from "@/lib/learning";
+import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
+import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { Skeleton } from "@/components/ui/skeleton";
+import { listCourses } from "@/lib/courses";
 
-export const metadata: Metadata = { title: "Browse Courses" };
+export const metadata: Metadata = { title: "Course library" };
 
-export default async function CourseCatalogPage() {
-  await auth.protect();
+const courseIcons = {
+  "frontend-foundations": Braces,
+  "system-design-in-practice": Network,
+  "interview-playbook": Presentation,
+};
+
+function CourseCard({ course }: { course: CourseSummary }) {
+  const Icon = courseIcons[course.slug as keyof typeof courseIcons] ?? BookOpen;
 
   return (
-    <div className="flex flex-col gap-7">
-      <PageIntro title="Browse Courses" description="Explore courses you haven’t enrolled in yet." />
-      <CourseGrid>
-        {catalogCourses.map((course) => <CourseCard key={course.title} course={course} />)}
-      </CourseGrid>
+    <Card className="min-w-0 gap-0 py-0">
+      <CardHeader className="gap-3 border-b bg-muted/35 p-5">
+        <div className="flex min-w-0 items-start justify-between gap-3">
+          <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground">
+            <Icon className="size-5" aria-hidden="true" />
+          </span>
+          <Badge variant="outline" className="max-w-full truncate">{course.category}</Badge>
+        </div>
+        <h2 className="font-heading text-xl font-semibold tracking-tight wrap-anywhere">{course.title}</h2>
+      </CardHeader>
+      <CardContent className="flex flex-1 flex-col gap-4 px-5 py-5">
+        <p className="text-sm/6 wrap-anywhere text-muted-foreground">{course.description}</p>
+        <p className="mt-auto flex items-center gap-2 text-sm font-medium">
+          <BookOpen className="size-4 text-muted-foreground" aria-hidden="true" />
+          {course.moduleCount} {course.moduleCount === 1 ? "module" : "modules"}
+        </p>
+      </CardContent>
+      <CardFooter className="px-5">
+        <Link
+          href={`/learn/${course.slug}`}
+          className={buttonVariants({ variant: "outline", className: "w-full justify-between" })}
+          aria-label={`Open course: ${course.title}`}
+        >
+          Open course
+          <ArrowUpRight data-icon="inline-end" aria-hidden="true" />
+        </Link>
+      </CardFooter>
+    </Card>
+  );
+}
+
+async function CourseDirectory() {
+  const courses = await listCourses();
+  if (!courses.length) {
+    return (
+      <Empty className="border">
+        <EmptyHeader>
+          <EmptyTitle>No courses yet</EmptyTitle>
+          <EmptyDescription>Create a course to start building its curriculum.</EmptyDescription>
+        </EmptyHeader>
+      </Empty>
+    );
+  }
+
+  return (
+    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      {courses.map((course) => <CourseCard key={course.slug} course={course} />)}
+    </div>
+  );
+}
+
+export default function CourseCatalogPage() {
+  return (
+    <div className="flex min-w-0 flex-col gap-6 sm:gap-8">
+      <header className="rounded-xl border border-primary/20 bg-linear-to-br from-primary/15 via-card to-card px-5 py-8 sm:px-8 sm:py-10">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h1 className="font-heading text-3xl font-semibold tracking-tight sm:text-4xl">Course library</h1>
+            <p className="mt-3 max-w-2xl text-sm/6 text-muted-foreground sm:text-base/7">Build engineering skills through focused video modules and hands-on practice.</p>
+          </div>
+          <Link href="/learn/new" className={buttonVariants({ variant: "outline" })}>
+            <Plus data-icon="inline-start" aria-hidden="true" />
+            New course
+          </Link>
+        </div>
+      </header>
+      <Suspense fallback={<Skeleton role="status" aria-label="Loading courses" className="h-64 w-full" />}>
+        <CourseDirectory />
+      </Suspense>
     </div>
   );
 }

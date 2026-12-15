@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import type { catalogCourses, enrolledCourses, jobPostings } from "@/lib/learning";
+import type { enrolledCourses, jobPostings } from "@/lib/learning";
 
 export function PageIntro({ title, description }: { title: string; description: string }) {
   return (
@@ -15,11 +15,8 @@ export function PageIntro({ title, description }: { title: string; description: 
   );
 }
 
-export function CourseCard({ course }: { course: (typeof enrolledCourses | typeof catalogCourses)[number] }) {
-  const completedLessons = "completedLessons" in course ? course.completedLessons : null;
-  const progress = completedLessons === null
-    ? null
-    : Math.round((completedLessons / course.totalLessons) * 100);
+export function CourseCard({ course }: { course: (typeof enrolledCourses)[number] }) {
+  const progress = Math.round((course.completedLessons / course.totalLessons) * 100);
 
   return (
     <Card>
@@ -29,17 +26,11 @@ export function CourseCard({ course }: { course: (typeof enrolledCourses | typeo
         <CardDescription>{course.description}</CardDescription>
       </CardHeader>
       <CardContent className="mt-auto flex flex-col gap-2">
-        {progress !== null ? (
-          <>
-            <div className="flex justify-between gap-2 font-mono text-xs text-muted-foreground">
-              <span>{completedLessons}/{course.totalLessons} lessons</span>
-              <span>{progress}%</span>
-            </div>
-            <Progress value={progress} aria-label={`${course.title} progress`} />
-          </>
-        ) : (
-          <p className="font-mono text-xs text-muted-foreground">{course.totalLessons} lessons</p>
-        )}
+        <div className="flex justify-between gap-2 font-mono text-xs text-muted-foreground">
+          <span>{course.completedLessons}/{course.totalLessons} lessons</span>
+          <span>{progress}%</span>
+        </div>
+        <Progress value={progress} aria-label={`${course.title} progress`} />
       </CardContent>
     </Card>
   );

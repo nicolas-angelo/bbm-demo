@@ -22,27 +22,6 @@ export const enrolledCourses = [
   },
 ];
 
-export const catalogCourses = [
-  {
-    title: "TypeScript Essentials",
-    category: "Foundations",
-    description: "Model application data and catch common mistakes before runtime.",
-    totalLessons: 9,
-  },
-  {
-    title: "Testing Production Software",
-    category: "Software quality",
-    description: "Choose test boundaries, write useful integration tests, and make failures easier to diagnose.",
-    totalLessons: 7,
-  },
-  {
-    title: "Distributed Systems in Practice",
-    category: "Systems engineering",
-    description: "Work through timeouts, retries, duplicate events, and consistency trade-offs.",
-    totalLessons: 8,
-  },
-];
-
 export const jobPostings = [
   { id: "studio-north-junior-engineer", title: "Junior Software Engineer", company: "Studio North", location: "Remote", type: "Full-time" },
   { id: "fieldwork-labs-backend-engineer", title: "Backend Engineer", company: "Fieldwork Labs", location: "New York, NY", type: "Full-time" },

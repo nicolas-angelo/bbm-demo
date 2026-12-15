@@ -52,7 +52,8 @@ function NavSubmenu({ label, links, icon: Icon }: { label: string; links: typeof
   const pathname = usePathname();
   const { isMobile, state, setOpenMobile } = useSidebar();
   const [open, setOpen] = useState(true);
-  const activeLink = (href: string) => href === pathname || (href === navigation.learn.href && pathname.startsWith(`${href}/`));
+  const activeLink = (href: string) => href === pathname
+    || (href === navigation.catalog.href && pathname.startsWith(`${navigation.learn.href}/`));
   const active = links.some((link) => activeLink(link.href));
 
   if (!isMobile && state === "collapsed") {
@@ -66,7 +67,7 @@ function NavSubmenu({ label, links, icon: Icon }: { label: string; links: typeof
             {links.map((link) => (
               <DropdownMenuItem
                 key={link.href}
-                render={<Link href={link.href} aria-current={activeLink(link.href) ? "page" : undefined} />}
+                render={<Link href={link.href} aria-current={pathname === link.href ? "page" : undefined} />}
               >
                 {link.label}
               </DropdownMenuItem>
@@ -90,7 +91,7 @@ function NavSubmenu({ label, links, icon: Icon }: { label: string; links: typeof
             <SidebarMenuSubItem key={link.href}>
               <SidebarMenuSubButton
                 isActive={activeLink(link.href)}
-                render={<Link href={link.href} aria-current={activeLink(link.href) ? "page" : undefined} onNavigate={() => setOpenMobile(false)} />}
+                render={<Link href={link.href} aria-current={pathname === link.href ? "page" : undefined} onNavigate={() => setOpenMobile(false)} />}
               >
                 {link.label}
               </SidebarMenuSubButton>

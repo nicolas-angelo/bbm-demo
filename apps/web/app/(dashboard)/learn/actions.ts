@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { BackendError, backendRequest } from "@/lib/backend";
+import { navigation } from "@/lib/navigation";
 
 export type CourseActionState = { error?: string };
 
@@ -33,7 +34,7 @@ export async function createCourse(_: CourseActionState, form: FormData): Promis
     return message(error);
   }
 
-  revalidatePath("/learn");
+  revalidatePath(navigation.catalog.href);
   redirect(`/learn/${encodeURIComponent(result.slug)}`);
 }
 
@@ -63,7 +64,7 @@ export async function createCourseModule(courseSlug: string, _: CourseActionStat
     return message(error);
   }
 
-  revalidatePath("/learn");
+  revalidatePath(navigation.catalog.href);
   revalidatePath(coursePath);
   redirect(`${coursePath}/${encodeURIComponent(result.slug)}`);
 }

@@ -24,7 +24,7 @@ const areas = [
     title: "Engineering skills",
     description: "Build foundations and deepen your technical craft.",
     icon: BookOpen,
-    href: navigation.learn.href,
+    href: navigation.catalog.href,
     action: "Explore courses",
   },
   {
