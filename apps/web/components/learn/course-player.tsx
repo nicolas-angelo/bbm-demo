@@ -102,8 +102,12 @@ export function LessonWatchView({ video, lessonPath, children, details }: {
   details: ReactNode;
 }) {
   const pathname = usePathname();
+  const stage = useRef<HTMLElement>(null);
   const [collapsedPath, setCollapsedPath] = useState<string | null>(null);
   const collapsed = collapsedPath === pathname;
+  useLayoutEffect(() => {
+    stage.current?.style.removeProperty("--lesson-video-offset");
+  }, [pathname]);
   const context = useContext(PlayerContext);
   if (!context) throw new Error("LessonWatchView requires a CoursePlayerProvider");
 
@@ -114,11 +118,19 @@ export function LessonWatchView({ video, lessonPath, children, details }: {
   }, [attach, id, title, type, url]);
 
   return (
-    <LessonSheetContext.Provider value={{ collapsed, setCollapsed: (value) => setCollapsedPath(value ? pathname : null) }}>
-      <div className={cn(pathname === lessonPath && "max-md:min-h-[calc(100dvh-3.5rem)] max-md:bg-black")}>
+    <LessonSheetContext.Provider value={{
+      collapsed,
+      setCollapsed: (value) => setCollapsedPath(value ? pathname : null),
+      moveVideo: (offset) => stage.current?.style.setProperty("--lesson-video-offset", `${offset}px`),
+    }}>
+      <div className={cn(pathname === lessonPath && "max-md:min-h-dvh max-md:bg-black")}>
         <section
+          ref={stage}
           aria-label="Module video"
-          className={cn("grid items-center bg-black", collapsed && "max-md:min-h-[calc(100dvh-7rem)]")}
+          className={cn(
+            "grid items-center bg-black max-md:[padding-block:var(--lesson-video-offset,var(--lesson-video-snap,0px))]",
+            collapsed && "[--lesson-video-snap:calc(max(0px,100dvh_-_3.5rem_-_56.25vw)/2)]",
+          )}
         >
           <div ref={attachRef} data-course-video-anchor="" className="grid aspect-video w-full place-items-center">
             {activeId !== id && (
@@ -174,7 +186,7 @@ function PlayerViewport({ video, anchor, playing, setPlaying, close }: {
     }, { threshold: inlineVisibilityThreshold });
     intersections.observe(anchor);
 
-    const resize = new ResizeObserver(scheduleMeasure);
+    const resize = new ResizeObserver(measure);
     resize.observe(anchor);
     if (anchor.parentElement) resize.observe(anchor.parentElement);
     resize.observe(document.body);

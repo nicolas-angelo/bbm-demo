@@ -2,7 +2,6 @@ import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 
 import { CourseSidebar } from "@/components/learn/course-sidebar";
-import { LearnAppBar } from "@/components/learn/learn-app-bar";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { getCourse } from "@/lib/courses";
 
@@ -20,10 +19,7 @@ async function CourseShell({ params, children }: Props) {
         courseHref={`/learn/${course.slug}`}
         modules={course.modules.map(({ slug, title }) => ({ slug, title }))}
       />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <LearnAppBar />
-        <main className="min-w-0 flex-1">{children}</main>
-      </div>
+      <main className="min-w-0 flex-1">{children}</main>
     </SidebarProvider>
   );
 }
