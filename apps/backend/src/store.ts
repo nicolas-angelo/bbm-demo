@@ -6,7 +6,8 @@ import type { Resume } from "@repo/shared/resume";
 import { connect } from "@tursodatabase/database";
 
 import { createLearningStore, initializeLearning } from "./learn-store";
-
+import { initializeContent } from "./tracks";
+import { createRecommendations } from "./recommendations";
 import { createProfiles, initializeProfiles } from "./profiles";
 
 const schema = `
@@ -81,7 +82,6 @@ export async function openStore(file: string) {
     if (!columns.some(({ name }) => name === "company_website")) {
       await db.exec("ALTER TABLE applications ADD COLUMN company_website TEXT");
     }
-    await initializeLearning(db);
     await db.exec("CREATE TABLE IF NOT EXISTS migrations (version TEXT PRIMARY KEY)");
     async function migrate(version: string, apply: typeof initializeProfiles) {
       const applied = await (await db.prepare("SELECT version FROM migrations WHERE version = ?")).get(version);
@@ -89,16 +89,21 @@ export async function openStore(file: string) {
       await apply(db);
       await (await db.prepare("INSERT INTO migrations VALUES (?)")).run(version);
     }
+    await migrate("000_learning", initializeLearning);
     await migrate("001_profiles", initializeProfiles);
+    await migrate("002_content", initializeContent);
     await db.exec("COMMIT");
   } catch (error) {
     await db.exec("ROLLBACK");
     throw error;
   }
 
+  const learning = createLearningStore(db);
+  const profiles = createProfiles(db);
   return {
-    ...createLearningStore(db),
-    ...createProfiles(db),
+    ...learning,
+    ...profiles,
+    ...createRecommendations(db, profiles, learning),
     async readResume(userId: string): Promise<Resume | null> {
       const row = await (await db.prepare("SELECT resume FROM resumes WHERE user_id = ?")).get(userId) as { resume: string } | undefined;
       return row ? JSON.parse(row.resume) : null;

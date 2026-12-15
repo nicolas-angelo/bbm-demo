@@ -45,10 +45,10 @@ const syncSelections = `
   DELETE FROM user_tags WHERE user_id = NEW.id;
   DELETE FROM user_interests WHERE user_id = NEW.id;
   DELETE FROM user_goals WHERE user_id = NEW.id;
-  INSERT INTO user_tags SELECT NEW.id, value FROM json_each(NEW.profile, '$.languages');
-  INSERT INTO user_tags SELECT NEW.id, value FROM json_each(NEW.profile, '$.frameworks');
-  INSERT INTO user_interests SELECT NEW.id, value FROM json_each(NEW.profile, '$.interests');
-  INSERT INTO user_goals SELECT NEW.id, value FROM json_each(NEW.profile, '$.goals');
+  INSERT INTO user_tags SELECT NEW.id, choice.value FROM json_each(NEW.profile, '$.languages') AS choice;
+  INSERT INTO user_tags SELECT NEW.id, choice.value FROM json_each(NEW.profile, '$.frameworks') AS choice;
+  INSERT INTO user_interests SELECT NEW.id, choice.value FROM json_each(NEW.profile, '$.interests') AS choice;
+  INSERT INTO user_goals SELECT NEW.id, choice.value FROM json_each(NEW.profile, '$.goals') AS choice;
 `;
 
 export async function initializeProfiles(db: Database) {

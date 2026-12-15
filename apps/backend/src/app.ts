@@ -1,7 +1,7 @@
 import { applicationFields, interviewFields, newApplication, newInterview } from "@repo/shared";
 import { learningSlug, moduleNotesUpdate, moduleProgressUpdate, newCourse, newCourseModule } from "@repo/shared/learn";
 import { resumeFields } from "@repo/shared/resume";
-import { profileSchema } from "@repo/shared/tracks";
+import { contentQuery, profileSchema } from "@repo/shared/tracks";
 import { Hono, type MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
 
@@ -42,6 +42,18 @@ export function createApp(store: TrackerStore, authenticate: (request: Request) 
     console.error("Tracker request failed", error);
     return c.json({ error: "The application tracker is temporarily unavailable." }, 500);
   });
+
+  app.get("/tracks/content/:kind", async (c) => {
+    const query = contentQuery.safeParse({ ...c.req.query(), kind: c.req.param("kind") });
+    if (!query.success) return c.json({ error: "Invalid content request." }, 400);
+    return c.json(await store.discover(c.get("userId"), query.data));
+  });
+  for (const kind of ["articles", "jobs"] as const) {
+    app.get(`/tracks/${kind}/:id`, async (c) => {
+      const item = await store.readItem(kind, c.req.param("id"));
+      return item ? c.json(item) : c.json({ error: "Item unavailable." }, 404);
+    });
+  }
 
   app.get("/tracks/options", async (c) => c.json(await store.options()));
   app.get("/tracks/profile", async (c) => c.json(await store.profile(c.get("userId"))));
