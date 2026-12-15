@@ -1,7 +1,9 @@
 "use client";
 
 import { SignOutButton, useClerk, useUser } from "@clerk/nextjs";
-import { ChevronsUpDown, LogOut, UserRound } from "lucide-react";
+import { ChevronsUpDown, LogOut, SlidersHorizontal, UserRound } from "lucide-react";
+import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -21,11 +23,14 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { signInPath } from "@/lib/navigation";
+import { onboardingHref } from "@/lib/onboarding";
 
 export function SidebarAccount() {
   const { user } = useUser();
   const { openUserProfile } = useClerk();
-  const { isMobile } = useSidebar();
+  const { isMobile, setOpenMobile } = useSidebar();
+  const pathname = usePathname();
+  const query = useSearchParams().toString();
 
   if (!user) return null;
 
@@ -55,6 +60,15 @@ export function SidebarAccount() {
                 <DropdownMenuItem onClick={() => openUserProfile()}>
                   <UserRound aria-hidden="true" />
                   Manage account
+                </DropdownMenuItem>
+                <DropdownMenuItem render={
+                  <Link
+                    href={onboardingHref(query ? `${pathname}?${query}` : pathname)}
+                    onNavigate={() => setOpenMobile(false)}
+                  />
+                }>
+                  <SlidersHorizontal aria-hidden="true" />
+                  Personalization
                 </DropdownMenuItem>
                 <SignOutButton redirectUrl={signInPath}>
                   <DropdownMenuItem>

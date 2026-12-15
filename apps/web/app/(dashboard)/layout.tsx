@@ -1,13 +1,19 @@
-import { auth } from "@clerk/nextjs/server";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 
 import { AppSidebar } from "@/components/app-sidebar";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { WorkspaceHeader } from "@/components/workspace-header";
+import { onboardingHref, workspacePathHeader } from "@/lib/onboarding";
+import { getTracksProfile } from "@/lib/profile";
 
 async function DashboardShell({ children }: { children: ReactNode }) {
-  await auth.protect();
+  if (!(await getTracksProfile())) {
+    const requestHeaders = await headers();
+    redirect(onboardingHref(requestHeaders.get(workspacePathHeader) ?? "/"));
+  }
 
   return (
     <TooltipProvider>
