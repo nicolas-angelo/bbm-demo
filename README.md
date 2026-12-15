@@ -32,6 +32,13 @@ Turso runs embedded in the API and creates `apps/backend/data/bbm.sqlite` locall
 | `/jobs/tracker` | Private application, interview, and follow-up tracker |
 | `/interviews` | Coding, system design, and behavioral practice prompts |
 | `/assistant` | Empty Assistant view |
+| `/tools/resume-builder` | Private resume editor with LinkedIn import |
 | `/auth/sign-in` | Public Clerk sign-in and account creation |
 
 The dashboard route group requires a Clerk session. The BBM development instance supports email verification codes and Google. Use the sidebar’s **Manage account** action to enroll a passkey under **Security**. The theme button switches between light and dark mode. Geist Sans and JetBrains Mono are bundled locally.
+
+## LinkedIn resume import
+
+Enable LinkedIn OIDC in Clerk with your own LinkedIn developer app credentials so Clerk can return the member’s OAuth token. Members who connected using Clerk’s shared credentials can reauthorize after that change. Standard LinkedIn OIDC supplies name and email. LinkedIn restricts access to extended profile fields such as the bio and work history. Members can enter those fields directly in Resume Builder.
+
+Resume Builder saves one resume per Clerk user in the same embedded database as the tracker. Resync updates the draft with available LinkedIn fields. The member reviews and saves the draft to update the stored resume.

@@ -7,7 +7,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
 import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
-import { courseLinks, navigation } from "@/lib/navigation";
+import { courseLinks, navigation, toolLinks, toolsLabel } from "@/lib/navigation";
 
 export function WorkspaceHeader() {
   const pathname = usePathname();
@@ -29,6 +29,12 @@ export function WorkspaceHeader() {
                 <BreadcrumbItem>
                   <BreadcrumbLink render={<Link href={parent.href} />}>{parent.label}</BreadcrumbLink>
                 </BreadcrumbItem>
+                <BreadcrumbSeparator />
+              </>
+            )}
+            {toolLinks.some((item) => item.href === pathname) && (
+              <>
+                <BreadcrumbItem>{toolsLabel}</BreadcrumbItem>
                 <BreadcrumbSeparator />
               </>
             )}

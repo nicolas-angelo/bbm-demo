@@ -1,23 +1,41 @@
 import { applicationFields, interviewFields, newApplication, newInterview } from "@bbm/tracker";
-import { Hono } from "hono";
+import { resumeFields } from "@bbm/tracker/resume";
+import { Hono, type MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
 
 import type { TrackerStore } from "./store";
 
+type ApiEnv = { Variables: { userId: string } };
+
 export function createApp(store: TrackerStore, authenticate: (request: Request) => Promise<string | null>) {
-  const app = new Hono<{ Variables: { userId: string } }>();
+  const app = new Hono<ApiEnv>();
   app.get("/healthz", (c) => c.json({ ok: true }));
-  app.use("/applications/*", async (c, next) => {
+  const requireUser: MiddlewareHandler<ApiEnv> = async (c, next) => {
     c.header("Cache-Control", "private, no-store");
     const userId = await authenticate(c.req.raw);
-    if (!userId) return c.json({ error: "Sign in to access your applications." }, 401);
+    if (!userId) {
+      return c.json({ error: c.req.path === "/resume" ? "Sign in to access your resume." : "Sign in to access your applications." }, 401);
+    }
     c.set("userId", userId);
     await next();
-  });
-  app.use("/applications/*", bodyLimit({ maxSize: 64 * 1024 }));
+  };
+  app.use("/applications/*", requireUser, bodyLimit({ maxSize: 64 * 1024 }));
+  app.use("/resume", requireUser, bodyLimit({ maxSize: 2 * 1024 * 1024 }));
   app.onError((error, c) => {
+    if (c.req.path === "/resume") {
+      console.error("Resume request failed", error);
+      return c.json({ error: "Resume Builder is temporarily unavailable." }, 500);
+    }
     console.error("Tracker request failed", error);
     return c.json({ error: "The application tracker is temporarily unavailable." }, 500);
+  });
+
+  app.get("/resume", async (c) => c.json(await store.readResume(c.get("userId"))));
+  app.put("/resume", async (c) => {
+    const input = resumeFields.safeParse(await c.req.json().catch(() => null));
+    if (!input.success) return c.json({ error: "Check the resume email, dates, and field lengths." }, 400);
+    await store.saveResume(c.get("userId"), input.data);
+    return c.json({ ok: true });
   });
 
   app.get("/applications", async (c) => c.json(await store.list(c.get("userId"))));
