@@ -4,7 +4,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
-import { CourseFrame } from "@/components/learn/learn-curriculum";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -24,7 +23,7 @@ async function CourseOverview({ params }: CourseOverviewProps) {
   const firstModule = course.modules[0];
   const duration = course.modules.reduce((minutes, module) => minutes + (module.durationMinutes ?? 0), 0);
   return (
-    <CourseFrame course={course}>
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 sm:gap-8 sm:p-8">
       <header className="flex flex-col gap-5 rounded-xl border border-primary/20 bg-linear-to-br from-primary/15 via-card to-card p-5 sm:p-8">
         <Badge variant="outline" className="max-w-full self-start truncate">{course.category}</Badge>
         <div className="flex flex-col gap-3">
@@ -84,7 +83,7 @@ async function CourseOverview({ params }: CourseOverviewProps) {
           </Empty>
         )}
       </Card>
-    </CourseFrame>
+    </div>
   );
 }
 

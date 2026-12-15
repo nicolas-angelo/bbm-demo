@@ -17,7 +17,7 @@ async function ModuleEditor({ params }: Props) {
   if (!course?.canEdit) notFound();
 
   return (
-    <div className="flex w-full min-w-0 max-w-2xl flex-col gap-6 wrap-anywhere">
+    <div className="mx-auto flex w-full min-w-0 max-w-2xl flex-col gap-6 p-4 wrap-anywhere sm:p-8">
       <PageIntro title="New module" description={course.title} />
       <ModuleCreationForm courseSlug={course.slug} />
     </div>

@@ -18,7 +18,7 @@ async function NotesEditor({ params }: Props) {
   if (!course?.canEdit || !lesson) notFound();
 
   return (
-    <div className="flex w-full min-w-0 max-w-2xl flex-col gap-6 wrap-anywhere">
+    <div className="mx-auto flex w-full min-w-0 max-w-2xl flex-col gap-6 p-4 wrap-anywhere sm:p-8">
       <PageIntro title="Edit lesson notes" description={lesson.title} />
       <LessonNotesForm courseSlug={course.slug} moduleSlug={lesson.slug} body={lesson.body} />
     </div>

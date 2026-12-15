@@ -74,7 +74,7 @@ export async function createCourseModule(courseSlug: string, _: CourseActionStat
   }
 
   revalidatePath(navigation.catalog.href);
-  revalidatePath(coursePath);
+  revalidatePath(coursePath, "layout");
   redirect(`${coursePath}/${encodeURIComponent(result.slug)}`);
 }
 
@@ -95,6 +95,7 @@ export async function saveModuleNotes(courseSlug: string, moduleSlug: string, _:
 
   const modulePath = `/learn/${courseSlug}/${moduleSlug}`;
   revalidatePath(modulePath);
+  revalidatePath(`${modulePath}/details`);
   revalidatePath(`${modulePath}/notes`);
   redirect(modulePath);
 }

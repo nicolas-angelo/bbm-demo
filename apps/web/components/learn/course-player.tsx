@@ -1,8 +1,10 @@
 "use client";
 
+import { useClerk } from "@clerk/nextjs";
 import type { VideoSource } from "@repo/shared/learn";
 import { Maximize2, Minimize2, Play, X } from "lucide-react";
-import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import { Button } from "@/components/ui/button";
@@ -32,9 +34,14 @@ type CoursePlayerContext = {
 
 const PlayerContext = createContext<CoursePlayerContext | null>(null);
 const inlineVisibilityThreshold = 0.15;
+const idlePlayer: PlayerState = { anchor: null, active: null, playing: false };
 
 export function CoursePlayerProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<PlayerState>({ anchor: null, active: null, playing: false });
+  const clerk = useClerk();
+  const [state, setState] = useState(idlePlayer);
+  useEffect(() => clerk.addListener(({ session }) => {
+    if (session === null) setState(idlePlayer);
+  }), [clerk]);
 
   const attach = useCallback((video: CourseVideoInfo, element: HTMLDivElement) => {
     setState((current) => {
@@ -87,9 +94,15 @@ export function CoursePlayerProvider({ children }: { children: ReactNode }) {
   );
 }
 
-export function CourseVideo({ video }: { video: CourseVideoInfo }) {
+export function LessonWatchView({ video, lessonPath, children, details }: {
+  video: CourseVideoInfo;
+  lessonPath: string;
+  children: ReactNode;
+  details: ReactNode;
+}) {
+  const pathname = usePathname();
   const context = useContext(PlayerContext);
-  if (!context) throw new Error("CourseVideo requires a CoursePlayerProvider");
+  if (!context) throw new Error("LessonWatchView requires a CoursePlayerProvider");
 
   const { activeId, attach, select } = context;
   const { id, title, source: { type, url } } = video;
@@ -98,21 +111,23 @@ export function CourseVideo({ video }: { video: CourseVideoInfo }) {
   }, [attach, id, title, type, url]);
 
   return (
-    <div
-      ref={attachRef}
-      data-course-video-anchor=""
-      className={cn(
-        "grid aspect-video w-full scroll-mt-5 place-items-center rounded-xl border bg-muted",
-        type === "youtube" && "min-h-[200px]",
-      )}
-    >
-      {activeId !== id && (
-        <Button type="button" variant="outline" onClick={() => select(video)}>
-          <Play data-icon="inline-start" aria-hidden="true" />
-          Load video
-        </Button>
-      )}
-    </div>
+    <>
+      <section
+        aria-label="Module video"
+        className={cn("grid items-center bg-black", pathname === lessonPath && "max-md:min-h-[calc(100dvh-7rem)]")}
+      >
+        <div ref={attachRef} data-course-video-anchor="" className="grid aspect-video w-full place-items-center">
+          {activeId !== id && (
+            <Button type="button" variant="outline" onClick={() => select(video)}>
+              <Play data-icon="inline-start" aria-hidden="true" />
+              Load video
+            </Button>
+          )}
+        </div>
+      </section>
+      {children}
+      {pathname === `${lessonPath}/details` && details}
+    </>
   );
 }
 
@@ -156,6 +171,7 @@ function PlayerViewport({ video, anchor, playing, setPlaying, close }: {
 
     const resize = new ResizeObserver(scheduleMeasure);
     resize.observe(anchor);
+    if (anchor.parentElement) resize.observe(anchor.parentElement);
     resize.observe(document.body);
     window.addEventListener("resize", scheduleMeasure);
     window.addEventListener("scroll", scheduleMeasure, { capture: true, passive: true });
@@ -176,9 +192,9 @@ function PlayerViewport({ video, anchor, playing, setPlaying, close }: {
       aria-hidden={!inline && !floating}
       data-course-player={floating ? "floating" : inline ? "inline" : "hidden"}
       className={cn(
-        "fixed overflow-hidden rounded-xl",
+        "fixed overflow-hidden",
         floating
-          ? "right-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 border border-border bg-black shadow-xl sm:right-5 sm:bottom-5"
+          ? "right-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 rounded-xl border border-border bg-black shadow-xl sm:right-5 sm:bottom-5"
           : "top-(--course-player-top) left-(--course-player-left) z-10 h-(--course-player-height) w-(--course-player-width)",
         floating && (expanded
           ? "w-[min(42rem,calc(100vw-2.5rem),160dvh)]"

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 
-import { createCourse, createCourseModule, saveModuleNotes } from "@/app/(dashboard)/learn/actions";
+import { createCourse, createCourseModule, saveModuleNotes } from "@/app/learn/actions";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";

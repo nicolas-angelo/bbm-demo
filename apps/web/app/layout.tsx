@@ -5,6 +5,7 @@ import "@fontsource-variable/geist";
 import "@fontsource-variable/jetbrains-mono";
 import "./globals.css";
 
+import { CoursePlayerProvider } from "@/components/learn/course-player";
 import { ThemeProvider } from "@/components/theme-provider";
 import { signInPath } from "@/lib/navigation";
 
@@ -19,7 +20,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body>
         <ThemeProvider>
           <ClerkProvider appearance={{ theme: shadcn }} signInUrl={signInPath}>
-            {children}
+            <CoursePlayerProvider>{children}</CoursePlayerProvider>
           </ClerkProvider>
         </ThemeProvider>
       </body>
