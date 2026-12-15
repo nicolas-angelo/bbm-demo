@@ -7,6 +7,8 @@ import { connect } from "@tursodatabase/database";
 
 import { createLearningStore, initializeLearning } from "./learn-store";
 
+import { createProfiles, initializeProfiles } from "./profiles";
+
 const schema = `
   CREATE TABLE IF NOT EXISTS resumes (
     user_id TEXT PRIMARY KEY NOT NULL,
@@ -80,6 +82,14 @@ export async function openStore(file: string) {
       await db.exec("ALTER TABLE applications ADD COLUMN company_website TEXT");
     }
     await initializeLearning(db);
+    await db.exec("CREATE TABLE IF NOT EXISTS migrations (version TEXT PRIMARY KEY)");
+    async function migrate(version: string, apply: typeof initializeProfiles) {
+      const applied = await (await db.prepare("SELECT version FROM migrations WHERE version = ?")).get(version);
+      if (applied) return;
+      await apply(db);
+      await (await db.prepare("INSERT INTO migrations VALUES (?)")).run(version);
+    }
+    await migrate("001_profiles", initializeProfiles);
     await db.exec("COMMIT");
   } catch (error) {
     await db.exec("ROLLBACK");
@@ -88,6 +98,7 @@ export async function openStore(file: string) {
 
   return {
     ...createLearningStore(db),
+    ...createProfiles(db),
     async readResume(userId: string): Promise<Resume | null> {
       const row = await (await db.prepare("SELECT resume FROM resumes WHERE user_id = ?")).get(userId) as { resume: string } | undefined;
       return row ? JSON.parse(row.resume) : null;

@@ -1,6 +1,7 @@
 import { applicationFields, interviewFields, newApplication, newInterview } from "@repo/shared";
 import { learningSlug, moduleNotesUpdate, moduleProgressUpdate, newCourse, newCourseModule } from "@repo/shared/learn";
 import { resumeFields } from "@repo/shared/resume";
+import { profileSchema } from "@repo/shared/tracks";
 import { Hono, type MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
 
@@ -15,7 +16,7 @@ export function createApp(store: TrackerStore, authenticate: (request: Request) 
     c.header("Cache-Control", "private, no-store");
     const userId = await authenticate(c.req.raw);
     if (!userId) {
-      const area = c.req.path === "/resume" ? "your resume" : c.req.path.startsWith("/courses") ? "courses" : "your applications";
+      const area = c.req.path.startsWith("/tracks/") ? "personalization" : c.req.path === "/resume" ? "your resume" : c.req.path.startsWith("/courses") ? "courses" : "your applications";
       return c.json({ error: `Sign in to access ${area}.` }, 401);
     }
     c.set("userId", userId);
@@ -24,7 +25,12 @@ export function createApp(store: TrackerStore, authenticate: (request: Request) 
   app.use("/applications/*", requireUser, bodyLimit({ maxSize: 64 * 1024 }));
   app.use("/courses/*", requireUser, bodyLimit({ maxSize: 160 * 1024 }));
   app.use("/resume", requireUser, bodyLimit({ maxSize: 2 * 1024 * 1024 }));
+  app.use("/tracks/*", requireUser, bodyLimit({ maxSize: 32 * 1024 }));
   app.onError((error, c) => {
+    if (c.req.path.startsWith("/tracks/")) {
+      console.error("Tracks request failed", error);
+      return c.json({ error: "Personalization is temporarily unavailable." }, 500);
+    }
     if (c.req.path.startsWith("/courses")) {
       console.error("Courses request failed", error);
       return c.json({ error: "Courses are temporarily unavailable." }, 500);
@@ -35,6 +41,16 @@ export function createApp(store: TrackerStore, authenticate: (request: Request) 
     }
     console.error("Tracker request failed", error);
     return c.json({ error: "The application tracker is temporarily unavailable." }, 500);
+  });
+
+  app.get("/tracks/options", async (c) => c.json(await store.options()));
+  app.get("/tracks/profile", async (c) => c.json(await store.profile(c.get("userId"))));
+  app.put("/tracks/profile", async (c) => {
+    const input = profileSchema.safeParse(await c.req.json().catch(() => null));
+    if (!input.success || !await store.saveProfile(c.get("userId"), input.data)) {
+      return c.json({ error: "Check your selections and choose from the available options." }, 400);
+    }
+    return c.json({ ok: true });
   });
 
   app.get("/resume", async (c) => c.json(await store.readResume(c.get("userId"))));
