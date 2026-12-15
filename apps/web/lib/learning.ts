@@ -1,35 +1,48 @@
-export const jobPostings = [
-  { id: "studio-north-junior-engineer", title: "Junior Software Engineer", company: "Studio North", location: "Remote", type: "Full-time" },
-  { id: "fieldwork-labs-backend-engineer", title: "Backend Engineer", company: "Fieldwork Labs", location: "New York, NY", type: "Full-time" },
-  { id: "common-thread-senior-platform-engineer", title: "Senior Platform Engineer", company: "Common Thread", location: "Remote", type: "Contract" },
-];
+import "server-only";
 
-export const interviewPrompts = [
-  {
-    title: "Merge overlapping intervals",
-    category: "Coding",
-    description: "Given an unsorted list of closed intervals, return a sorted list in which overlapping intervals have been merged.",
-    checkpoints: [
-      "Explain how you handle empty input, nested intervals, and shared endpoints.",
-      "Walk through an example and state your time and space complexity.",
-    ],
-  },
-  {
-    title: "Design a rate limiter",
-    category: "System design",
-    description: "Design a service that limits requests per customer across multiple API servers and allows short traffic bursts.",
-    checkpoints: [
-      "Clarify the traffic volume, burst allowance, and where the limit is enforced.",
-      "Explain how requests are counted across servers and what happens if the counter store is unavailable.",
-    ],
-  },
-  {
-    title: "Discuss an engineering trade-off",
-    category: "Behavioral",
-    description: "Describe a project where you chose between two reasonable technical approaches under a meaningful constraint.",
-    checkpoints: [
-      "Explain the constraint, the alternatives, and your role in the decision.",
-      "Describe the outcome and what evidence would make you choose differently next time.",
-    ],
-  },
-];
+import type { CourseSummary } from "@repo/shared/learn";
+import type { Article, Job, Prompt } from "@repo/shared/tracks";
+
+import { BackendError, backendRequest } from "@/lib/backend";
+
+export type ContentMode = "recommended" | "all";
+export type ContentSearchParams = Promise<{ mode?: string | string[] }>;
+
+type ContentItems = {
+  articles: Article;
+  courses: CourseSummary;
+  interviews: Prompt;
+  jobs: Job;
+};
+
+export async function contentMode(searchParams: ContentSearchParams): Promise<ContentMode> {
+  return (await searchParams).mode === "all" ? "all" : "recommended";
+}
+
+export function listContent<K extends keyof ContentItems>(
+  kind: K,
+  mode: ContentMode = "recommended",
+  limit?: number,
+): Promise<ContentItems[K][]> {
+  const query = new URLSearchParams({ mode });
+  if (limit !== undefined) query.set("limit", String(limit));
+
+  return backendRequest(`/tracks/content/${kind}?${query}`, {}, kind);
+}
+
+async function getContent<K extends "articles" | "jobs">(kind: K, id: string): Promise<ContentItems[K] | null> {
+  try {
+    return await backendRequest(`/tracks/${kind}/${encodeURIComponent(id)}`, {}, kind);
+  } catch (error) {
+    if (error instanceof BackendError && error.status === 404) return null;
+    throw error;
+  }
+}
+
+export function getJobPosting(id: string) {
+  return getContent("jobs", id);
+}
+
+export function getArticle(id: string) {
+  return getContent("articles", id);
+}

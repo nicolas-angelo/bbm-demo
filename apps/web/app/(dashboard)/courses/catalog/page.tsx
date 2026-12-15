@@ -5,12 +5,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { ContentViewNav } from "@/components/content-view-nav";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
-import { listCourses } from "@/lib/courses";
+import { contentMode, listContent, type ContentSearchParams } from "@/lib/learning";
+import { navigation } from "@/lib/navigation";
 
 export const metadata: Metadata = { title: "Course library" };
 
@@ -62,27 +64,30 @@ function CourseCard({ course }: { course: CourseSummary }) {
   );
 }
 
-async function CourseDirectory() {
-  const courses = await listCourses();
-  if (!courses.length) {
-    return (
-      <Empty className="border">
-        <EmptyHeader>
-          <EmptyTitle>No courses yet</EmptyTitle>
-          <EmptyDescription>Create a course to start building its curriculum.</EmptyDescription>
-        </EmptyHeader>
-      </Empty>
-    );
-  }
+async function CourseDirectory({ searchParams }: { searchParams: ContentSearchParams }) {
+  const mode = await contentMode(searchParams);
+  const courses = await listContent("courses", mode);
 
   return (
-    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-      {courses.map((course) => <CourseCard key={course.slug} course={course} />)}
+    <div className="flex flex-col gap-4">
+      <ContentViewNav href={navigation.catalog.href} mode={mode} />
+      {courses.length ? (
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {courses.map((course) => <CourseCard key={course.slug} course={course} />)}
+        </div>
+      ) : (
+        <Empty className="border">
+          <EmptyHeader>
+            <EmptyTitle>No courses to show</EmptyTitle>
+            {mode === "all" && <EmptyDescription>Create a course to start building its curriculum.</EmptyDescription>}
+          </EmptyHeader>
+        </Empty>
+      )}
     </div>
   );
 }
 
-export default function CourseCatalogPage() {
+export default function CourseCatalogPage({ searchParams }: { searchParams: ContentSearchParams }) {
   return (
     <div className="flex min-w-0 flex-col gap-6 sm:gap-8">
       <header className="rounded-xl border border-primary/20 bg-linear-to-br from-primary/15 via-card to-card px-5 py-8 sm:px-8 sm:py-10">
@@ -98,7 +103,7 @@ export default function CourseCatalogPage() {
         </div>
       </header>
       <Suspense fallback={<Skeleton role="status" aria-label="Loading courses" className="h-64 w-full" />}>
-        <CourseDirectory />
+        <CourseDirectory searchParams={searchParams} />
       </Suspense>
     </div>
   );

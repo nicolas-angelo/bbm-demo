@@ -3,7 +3,8 @@
 import { applicationFields, interviewFields, newApplication, newInterview, trackerId } from "@repo/shared";
 import { revalidatePath } from "next/cache";
 
-import { jobPostings } from "@/lib/learning";
+import { BackendError } from "@/lib/backend";
+import { getJobPosting } from "@/lib/learning";
 import { applicationDetailPath, navigation } from "@/lib/navigation";
 import { TrackerError, trackerRequest } from "@/lib/tracker";
 
@@ -67,10 +68,10 @@ export async function saveApplication(id: string | null, _previous: TrackerActio
 }
 
 export async function trackPosting(postingId: string): Promise<TrackerActionState> {
-  const job = jobPostings.find((entry) => entry.id === postingId);
-  if (!job) return { error: "Job posting not found." };
   let result: { id: string };
   try {
+    const job = await getJobPosting(postingId);
+    if (!job) return { error: "Job posting not found." };
     result = await trackerRequest<{ id: string }>("", {
       method: "POST",
       body: {
@@ -80,6 +81,7 @@ export async function trackPosting(postingId: string): Promise<TrackerActionStat
       },
     });
   } catch (error) {
+    if (error instanceof BackendError) return { error: error.message };
     return getError(error);
   }
   refreshTracker();

@@ -1,4 +1,5 @@
 import type { CourseProgress } from "@repo/shared/learn";
+import type { Job } from "@repo/shared/tracks";
 import { ArrowRight, BriefcaseBusiness } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -7,7 +8,6 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import type { jobPostings } from "@/lib/learning";
 
 export function PageIntro({ title, description }: { title: string; description: string }) {
   return (
@@ -63,7 +63,7 @@ export function CourseCard({ course }: { course: CourseProgress }) {
   );
 }
 
-export function JobList({ jobs, renderAction }: { jobs: typeof jobPostings; renderAction?: (job: (typeof jobPostings)[number]) => ReactNode }) {
+export function JobList({ jobs, renderAction }: { jobs: Job[]; renderAction?: (job: Job) => ReactNode }) {
   return (
     <ul className="divide-y overflow-hidden rounded-xl border bg-card text-card-foreground">
       {jobs.map((job) => (
