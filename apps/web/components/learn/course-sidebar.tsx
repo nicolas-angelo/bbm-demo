@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, Play } from "lucide-react";
+import { ArrowLeft, BookOpen, Play } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -17,27 +17,36 @@ import {
   SidebarSeparator,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { navigation } from "@/lib/navigation";
 
 type CourseSidebarProps = {
-  title: string;
-  courseHref: string;
-  modules: { slug: string; title: string }[];
+  title?: string;
+  courseHref?: string;
+  modules?: { slug: string; title: string }[];
 };
 
-export function CourseSidebar({ title, courseHref, modules }: CourseSidebarProps) {
+export function CourseSidebar({ title, courseHref, modules = [] }: CourseSidebarProps) {
   const pathname = usePathname();
   const { setOpenMobile } = useSidebar();
   const isOverview = pathname === courseHref;
 
   return (
     <Sidebar>
-      <SidebarHeader className="justify-center px-4 py-4">
-        <p className="font-heading text-sm font-semibold wrap-anywhere">{title}</p>
+      <SidebarHeader>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton render={<Link href={navigation.dashboard.href} onClick={() => setOpenMobile(false)} />}>
+              <ArrowLeft aria-hidden="true" />
+              <span>Dashboard</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+        {title && <p className="px-2 py-2 font-heading text-sm font-semibold wrap-anywhere">{title}</p>}
       </SidebarHeader>
       <SidebarSeparator />
       <SidebarContent>
         <nav aria-label="Course curriculum">
-          <SidebarGroup>
+          {courseHref && <SidebarGroup>
             <SidebarGroupContent>
               <SidebarMenu>
                 <SidebarMenuItem>
@@ -51,8 +60,8 @@ export function CourseSidebar({ title, courseHref, modules }: CourseSidebarProps
                 </SidebarMenuItem>
               </SidebarMenu>
             </SidebarGroupContent>
-          </SidebarGroup>
-          {modules.length > 0 && (
+          </SidebarGroup>}
+          {courseHref && modules.length > 0 && (
             <SidebarGroup>
               <SidebarGroupLabel>Modules</SidebarGroupLabel>
               <SidebarGroupContent>

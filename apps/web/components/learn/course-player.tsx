@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 import { CoursePlayerMedia } from "./course-player-media";
+import { LessonSheetContext } from "./mobile-lesson-drawer";
 
 type CourseVideoInfo = {
   id: string;
@@ -101,6 +102,8 @@ export function LessonWatchView({ video, lessonPath, children, details }: {
   details: ReactNode;
 }) {
   const pathname = usePathname();
+  const [collapsedPath, setCollapsedPath] = useState<string | null>(null);
+  const collapsed = collapsedPath === pathname;
   const context = useContext(PlayerContext);
   if (!context) throw new Error("LessonWatchView requires a CoursePlayerProvider");
 
@@ -111,10 +114,10 @@ export function LessonWatchView({ video, lessonPath, children, details }: {
   }, [attach, id, title, type, url]);
 
   return (
-    <>
+    <LessonSheetContext.Provider value={{ collapsed, setCollapsed: (value) => setCollapsedPath(value ? pathname : null) }}>
       <section
         aria-label="Module video"
-        className={cn("grid items-center bg-black", pathname === lessonPath && "max-md:min-h-[calc(100dvh-7rem)]")}
+        className={cn("grid items-center bg-black", collapsed && "max-md:min-h-[calc(100dvh-7rem)]")}
       >
         <div ref={attachRef} data-course-video-anchor="" className="grid aspect-video w-full place-items-center">
           {activeId !== id && (
@@ -127,7 +130,7 @@ export function LessonWatchView({ video, lessonPath, children, details }: {
       </section>
       {children}
       {pathname === `${lessonPath}/details` && details}
-    </>
+    </LessonSheetContext.Provider>
   );
 }
 

@@ -21,7 +21,7 @@ async function CourseShell({ params, children }: Props) {
         modules={course.modules.map(({ slug, title }) => ({ slug, title }))}
       />
       <div className="flex min-w-0 flex-1 flex-col">
-        <LearnAppBar withSidebar />
+        <LearnAppBar />
         <main className="min-w-0 flex-1">{children}</main>
       </div>
     </SidebarProvider>
