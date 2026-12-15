@@ -2,6 +2,7 @@ import { ArrowRight, BookOpen, BriefcaseBusiness, CalendarClock, ListChecks, Ter
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { DashboardGreeting } from "@/components/dashboard-greeting";
 import { CourseProgressBar, resumeCourseHref } from "@/components/learning-views";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -94,7 +95,7 @@ export default function DashboardPage() {
     <div className="flex flex-col gap-8 sm:gap-10">
       <section className="dashboard-hero relative isolate overflow-hidden rounded-2xl border border-primary/25 px-6 py-9 sm:px-9 sm:py-12" aria-labelledby="dashboard-title">
         <div className="relative flex flex-col gap-3 sm:max-w-[58%]">
-          <h1 id="dashboard-title" className="text-3xl font-semibold tracking-tight sm:text-5xl">Engineering dashboard</h1>
+          <DashboardGreeting />
           <p className="max-w-md text-sm leading-relaxed text-muted-foreground sm:text-base">
             Find your next engineering role, sharpen your skills, and prepare for technical interviews.
           </p>
