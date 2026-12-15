@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, BriefcaseBusiness, ChevronRight, LayoutDashboard, ListChecks, Sparkles, Terminal, Wrench } from "lucide-react";
+import { BookOpen, BriefcaseBusiness, ChevronRight, LayoutDashboard, Sparkles, Terminal, Wrench } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useState } from "react";
@@ -24,10 +24,7 @@ import {
 import { courseLinks, jobLinks, navigation, toolLinks, toolsLabel } from "@/lib/navigation";
 
 const dashboardLink = { ...navigation.dashboard, icon: LayoutDashboard };
-const secondaryLinks = [
-  { ...navigation.interviews, icon: ListChecks },
-  { ...navigation.assistant, icon: Sparkles },
-];
+const assistantLink = { ...navigation.assistant, icon: Sparkles };
 
 function NavLink({ item }: { item: typeof dashboardLink }) {
   const pathname = usePathname();
@@ -129,7 +126,7 @@ export function AppSidebar() {
                 <NavSubmenu label={navigation.courses.label} links={courseLinks} icon={BookOpen} />
                 <NavSubmenu label="Jobs" links={jobLinks} icon={BriefcaseBusiness} />
                 <NavSubmenu label={toolsLabel} links={toolLinks} icon={Wrench} />
-                {secondaryLinks.map((item) => <NavLink key={item.href} item={item} />)}
+                <NavLink item={assistantLink} />
               </SidebarMenu>
             </SidebarGroup>
           </Suspense>

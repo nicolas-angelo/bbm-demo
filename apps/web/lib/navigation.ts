@@ -14,7 +14,7 @@ export const navigation = {
 export const toolsLabel = "Tools";
 export const courseLinks = [navigation.myCourses, navigation.catalog];
 export const jobLinks = [navigation.jobs, navigation.tracker];
-export const toolLinks = [navigation.resumeBuilder];
+export const toolLinks = [navigation.resumeBuilder, navigation.interviews];
 export const signInPath = "/auth/sign-in";
 
 export function applicationDetailPath(id: string) {
