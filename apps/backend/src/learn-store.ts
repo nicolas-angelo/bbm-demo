@@ -12,7 +12,8 @@ const schema = `
     slug TEXT NOT NULL UNIQUE,
     title TEXT NOT NULL,
     description TEXT NOT NULL,
-    category TEXT NOT NULL
+    category TEXT NOT NULL,
+    cover_image TEXT
   );
   CREATE INDEX IF NOT EXISTS courses_owner ON courses (owner_id);
 
@@ -34,9 +35,17 @@ const schema = `
 // Run within the store's startup transaction so lessons and their course seed together.
 export async function initializeLearning(db: Database) {
   await db.exec(schema);
-  const insertCourse = await db.prepare(`INSERT INTO courses (slug, title, description, category)
-    VALUES (?, ?, ?, ?) ON CONFLICT (slug) DO UPDATE SET
-      title = excluded.title, description = excluded.description, category = excluded.category
+  const columns = await (await db.prepare("PRAGMA table_info(courses)")).all() as { name: string }[];
+  if (!columns.some(({ name }) => name === "cover_image")) {
+    await db.exec("ALTER TABLE courses ADD COLUMN cover_image TEXT");
+  }
+  await db.exec(`DELETE FROM courses
+    WHERE owner_id IS NULL AND slug IN ('frontend-foundations', 'system-design-in-practice', 'interview-playbook')`);
+
+  const insertCourse = await db.prepare(`INSERT INTO courses (slug, title, description, category, cover_image)
+    VALUES (?, ?, ?, ?, ?) ON CONFLICT (slug) DO UPDATE SET
+      title = excluded.title, description = excluded.description, category = excluded.category,
+      cover_image = excluded.cover_image
     WHERE courses.owner_id IS NULL`);
   const insertModule = await db.prepare(`INSERT INTO course_modules
     (course_id, slug, title, description, body, duration_minutes, video_type, video_url, position)
@@ -46,7 +55,7 @@ export async function initializeLearning(db: Database) {
       duration_minutes = excluded.duration_minutes, video_type = excluded.video_type, video_url = excluded.video_url`);
 
   for (const course of sampleCourses) {
-    await insertCourse.run(course.slug, course.title, course.description, course.category);
+    await insertCourse.run(course.slug, course.title, course.description, course.category, course.coverImage);
     for (const [position, module] of course.modules.entries()) {
       await insertModule.run(
         module.slug, module.title, module.description, module.body, module.durationMinutes,
@@ -56,7 +65,7 @@ export async function initializeLearning(db: Database) {
   }
 }
 
-const summary = `slug, title, description, category, owner_id AS ownerId,
+const summary = `slug, title, description, category, cover_image AS coverImage, owner_id AS ownerId,
   (SELECT COUNT(*) FROM course_modules WHERE course_id = courses.id) AS moduleCount`;
 type CourseRow = Omit<CourseSummary, "canEdit"> & { ownerId: string | null };
 type ModuleRow = Omit<CourseModule, "video"> & { videoType: VideoSource["type"]; videoUrl: string };

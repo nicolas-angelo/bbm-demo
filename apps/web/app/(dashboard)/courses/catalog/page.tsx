@@ -1,6 +1,7 @@
 import type { CourseSummary } from "@repo/shared/learn";
-import { ArrowUpRight, BookOpen, Braces, Network, Plus, Presentation } from "lucide-react";
+import { ArrowUpRight, BookOpen, Plus } from "lucide-react";
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -13,24 +14,31 @@ import { listCourses } from "@/lib/courses";
 
 export const metadata: Metadata = { title: "Course library" };
 
-const courseIcons = {
-  "frontend-foundations": Braces,
-  "system-design-in-practice": Network,
-  "interview-playbook": Presentation,
-};
-
 function CourseCard({ course }: { course: CourseSummary }) {
-  const Icon = courseIcons[course.slug as keyof typeof courseIcons] ?? BookOpen;
-
   return (
     <Card className="min-w-0 gap-0 py-0">
-      <CardHeader className="gap-3 border-b bg-muted/35 p-5">
-        <div className="flex min-w-0 items-start justify-between gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground">
-            <Icon className="size-5" aria-hidden="true" />
-          </span>
-          <Badge variant="outline" className="max-w-full truncate">{course.category}</Badge>
+      {course.coverImage && (
+        <div className="relative aspect-video overflow-hidden bg-muted">
+          <Image
+            src={course.coverImage}
+            alt=""
+            fill
+            sizes="(min-width: 1280px) 25vw, (min-width: 768px) 45vw, 100vw"
+            className="object-cover"
+          />
         </div>
+      )}
+      <CardHeader className="gap-3 px-5 pt-5">
+        {course.coverImage ? (
+          <Badge variant="outline" className="max-w-full truncate">{course.category}</Badge>
+        ) : (
+          <div className="flex min-w-0 items-center justify-between gap-3">
+            <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground">
+              <BookOpen className="size-5" aria-hidden="true" />
+            </span>
+            <Badge variant="outline" className="max-w-full truncate">{course.category}</Badge>
+          </div>
+        )}
         <h2 className="font-heading text-xl font-semibold tracking-tight wrap-anywhere">{course.title}</h2>
       </CardHeader>
       <CardContent className="flex flex-1 flex-col gap-4 px-5 py-5">

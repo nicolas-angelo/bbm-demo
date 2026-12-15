@@ -84,6 +84,7 @@ export type NewCourseModule = z.infer<typeof newCourseModule>;
 export type CourseModule = NewCourseModule & { slug: string };
 export type CourseSummary = NewCourse & {
   slug: string;
+  coverImage: string | null;
   canEdit: boolean;
   moduleCount: number;
 };

@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { getVimeoVideo, getYouTubeVideoId, videoSource, type Course, type CourseSummary } from "@repo/shared/learn";
+import { connect } from "@tursodatabase/database";
 
 import { createApp } from "./app";
 import { openStore } from "./store";
@@ -25,13 +26,17 @@ test("seeds the learning catalog once and scopes authored courses and modules to
     const catalog = await get("/courses", "alice");
     expect(catalog.headers.get("cache-control")).toBe("private, no-store");
     const demos = await catalog.json() as CourseSummary[];
-    expect(demos).toHaveLength(3);
+    expect(demos.map(({ title, moduleCount }) => [title, moduleCount])).toEqual([
+      ["Ignite 2.0", 6],
+      ["AI-Enabled Engineering Interviews", 6],
+      ["The AI Engineer Accelerator", 7],
+    ]);
     for (const summary of demos) {
       expect(summary.canEdit).toBe(false);
-      expect(summary.moduleCount).toBe(3);
+      expect(summary.coverImage).toBe(`/courses/covers/${summary.slug}.webp`);
       const course = await (await get(`/courses/${summary.slug}`, "bob")).json() as Course;
       expect(course.modules.map((module) => module.video)).toEqual(
-        Array.from({ length: 3 }, () => ({ type: "vimeo", url: "https://vimeo.com/1084537" })),
+        Array.from({ length: summary.moduleCount }, () => ({ type: "vimeo", url: "https://vimeo.com/1084537" })),
       );
     }
 
@@ -73,6 +78,7 @@ test("seeds the learning catalog once and scopes authored courses and modules to
     app = createApp(store, async (request) => request.headers.get("x-test-user"));
     const persisted = await (await get("/courses/a-private-course", "alice")).json() as Course;
     expect(persisted.canEdit).toBe(true);
+    expect(persisted.coverImage).toBeNull();
     expect(persisted.moduleCount).toBe(2);
     expect(persisted.modules.map(({ slug }) => slug)).toEqual(["first-module", "second-module"]);
     expect(persisted.modules[0].video).toEqual(module.video);
@@ -80,6 +86,38 @@ test("seeds the learning catalog once and scopes authored courses and modules to
     expect(await (await get("/courses", "bob")).json()).toHaveLength(3);
   } finally {
     await store.close();
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("replaces old demo courses in an existing database and keeps authored courses", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "bbm-learning-upgrade-"));
+  const file = join(directory, "learning.sqlite");
+  try {
+    const db = await connect(file);
+    try {
+      await db.exec(`CREATE TABLE courses (
+        id INTEGER PRIMARY KEY, owner_id TEXT, slug TEXT NOT NULL UNIQUE,
+        title TEXT NOT NULL, description TEXT NOT NULL, category TEXT NOT NULL
+      );
+      INSERT INTO courses (owner_id, slug, title, description, category) VALUES
+        (NULL, 'frontend-foundations', 'Frontend Foundations', 'Old demo', 'Demo'),
+        ('alice', 'interview-playbook', 'My Interview Playbook', 'Private notes', 'Interviewing');`);
+    } finally {
+      await db.close();
+    }
+
+    const store = await openStore(file);
+    try {
+      expect(await store.readCourse("alice", "frontend-foundations")).toBeNull();
+      expect((await store.readCourse("alice", "interview-playbook"))?.title).toBe("My Interview Playbook");
+      expect((await store.readCourse("alice", "ignite-2-0"))?.coverImage).toBe("/courses/covers/ignite-2-0.webp");
+      expect(await store.listCourses("alice")).toHaveLength(4);
+      expect(await store.listCourses("bob")).toHaveLength(3);
+    } finally {
+      await store.close();
+    }
+  } finally {
     await rm(directory, { recursive: true, force: true });
   }
 });
