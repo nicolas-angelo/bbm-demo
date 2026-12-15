@@ -46,3 +46,6 @@ node_modules/
 .next/
 apps/backend/dist/
 apps/backend/data/
+
+# Local environment editor
+/apps/web/app/add-vars/
