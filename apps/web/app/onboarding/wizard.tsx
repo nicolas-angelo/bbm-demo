@@ -11,7 +11,6 @@ import {
   IconDeviceDesktopAnalytics,
   IconLayoutGrid,
   IconLoader2,
-  IconPlus,
   IconRobot,
   IconRocket,
   IconServer,
@@ -51,8 +50,8 @@ const steps = [
   },
   {
     key: "identity",
-    title: "What kind of engineer do you want to be?",
-    description: "Pick the role that best matches the work you do or want to do.",
+    title: "What kind of engineer are you?",
+    description: "Choose the role that best describes the work you do today.",
     kind: "radio",
   },
   {
@@ -81,13 +80,17 @@ const steps = [
     key: "interests",
     title: "What specialized topics interest you?",
     description: "Select any topics you’d like to explore.",
-    kind: "chips",
+    kind: "search",
+    placeholder: "Search interests",
+    optional: true,
   },
   {
     key: "goals",
-    title: "What are your learning goals?",
+    title: "What are your goals?",
     description: "Choose what you want to work toward.",
-    kind: "chips",
+    kind: "search",
+    placeholder: "Search goals",
+    optional: true,
   },
 ] as const;
 
@@ -144,7 +147,7 @@ function Multiselect({
   selected: string[];
   onChange: (value: string[]) => void;
   placeholder: string;
-  exclusiveOption: string;
+  exclusiveOption?: string;
   invalid: boolean;
 }) {
   const anchor = useComboboxAnchor();
@@ -152,7 +155,7 @@ function Multiselect({
   const labelFor = (id: string) => labels.get(id) ?? id;
 
   function updateSelection(ids: string[]) {
-    if (!ids.includes(exclusiveOption)) {
+    if (!exclusiveOption || !ids.includes(exclusiveOption)) {
       onChange(ids);
     } else if (selected.includes(exclusiveOption)) {
       onChange(ids.filter((id) => id !== exclusiveOption));
@@ -207,7 +210,7 @@ export function OnboardingWizard({
   const previousPosition = useRef(position);
   const step = steps[position];
   const choices = options[step.key];
-  const isOptional = step.kind === "chips";
+  const isOptional = "optional" in step && step.optional;
   const lastStep = position === steps.length - 1;
 
   useEffect(() => {
@@ -252,7 +255,7 @@ export function OnboardingWizard({
         <p className="font-mono text-xs font-medium tracking-widest text-muted-foreground uppercase">
           {profile ? "Personalization" : "Set up your profile"}
         </p>
-        {profile && (
+        {profile?.identity && (
           <Button variant="ghost" size="sm" nativeButton={false} render={<Link href={returnTo} />}>
             Cancel
           </Button>
@@ -318,34 +321,9 @@ export function OnboardingWizard({
                   selected={answers[step.key]}
                   onChange={(value) => updateAnswer(step.key, value)}
                   placeholder={step.placeholder}
-                  exclusiveOption={step.exclusiveOption}
+                  exclusiveOption={"exclusiveOption" in step ? step.exclusiveOption : undefined}
                   invalid={!!error}
                 />
-              </Field>
-            )}
-            {step.kind === "chips" && (
-              <Field className="flex-row flex-wrap *:w-auto">
-                {choices.map(({ id, label }) => {
-                  const selected = answers[step.key].includes(id);
-                  const Icon = selected ? IconCheck : IconPlus;
-                  return (
-                    <Button
-                      key={id}
-                      type="button"
-                      variant={selected ? "default" : "outline"}
-                      size="lg"
-                      aria-pressed={selected}
-                      className="h-auto min-h-9 max-w-full shrink text-wrap text-left"
-                      onClick={() => updateAnswer(
-                        step.key,
-                        selected ? answers[step.key].filter((value) => value !== id) : [...answers[step.key], id],
-                      )}
-                    >
-                      <Icon data-icon="inline-start" aria-hidden="true" />
-                      {label}
-                    </Button>
-                  );
-                })}
               </Field>
             )}
             <FieldError id="step-error">{error}</FieldError>

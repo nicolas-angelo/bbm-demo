@@ -10,7 +10,8 @@ import { onboardingHref, workspacePathHeader } from "@/lib/onboarding";
 import { getTracksProfile } from "@/lib/profile";
 
 async function DashboardShell({ children }: { children: ReactNode }) {
-  if (!(await getTracksProfile())) {
+  const profile = await getTracksProfile();
+  if (!profile?.identity) {
     const requestHeaders = await headers();
     redirect(onboardingHref(requestHeaders.get(workspacePathHeader) ?? "/"));
   }
