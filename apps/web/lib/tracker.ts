@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { Application, ApplicationSummary } from "@bbm/tracker";
+import type { Application, ApplicationSummary } from "@repo/shared";
 
 import { backendRequest, type BackendOptions } from "@/lib/backend";
 

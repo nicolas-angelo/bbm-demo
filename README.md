@@ -13,7 +13,7 @@ bun dev
 
 - `apps/web` runs the Next.js application with shadcn Base UI at <http://localhost:3000>.
 - `apps/backend` runs the Bun/Hono tracker API at <http://127.0.0.1:3001>.
-- `packages/tracker` contains the shared tracker schemas and types.
+- `packages/shared` contains the tracker and resume schemas and types shared by both apps.
 
 The root `.env.local` contains the existing BBM Clerk development keys. To refresh the credentials in a linked checkout, run `bunx clerk env pull --instance dev --file .env.local`. The API verifies the same Clerk session on each tracker request and uses its user ID to scope the data. `BBM_WEB_ORIGINS` can override the comma-separated list of allowed web origins.
 

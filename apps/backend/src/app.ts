@@ -1,5 +1,5 @@
-import { applicationFields, interviewFields, newApplication, newInterview } from "@bbm/tracker";
-import { resumeFields } from "@bbm/tracker/resume";
+import { applicationFields, interviewFields, newApplication, newInterview } from "@repo/shared";
+import { resumeFields } from "@repo/shared/resume";
 import { Hono, type MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
 

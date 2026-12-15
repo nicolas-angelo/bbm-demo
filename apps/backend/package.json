@@ -10,7 +10,7 @@
     "test": "bun test"
   },
   "dependencies": {
-    "@bbm/tracker": "workspace:*",
+    "@repo/shared": "workspace:*",
     "@clerk/backend": "^3.39.0",
     "@tursodatabase/database": "^0.8.4",
     "hono": "^5.0.3"

@@ -11,8 +11,8 @@
     "apps/backend": {
       "name": "@bbm/backend",
       "dependencies": {
-        "@bbm/tracker": "workspace:*",
         "@clerk/backend": "^3.39.0",
+        "@repo/shared": "workspace:*",
         "@tursodatabase/database": "^0.8.4",
         "hono": "^5.0.3",
       },
@@ -26,11 +26,11 @@
       "version": "0.1.0",
       "dependencies": {
         "@base-ui/react": "^1.9.0",
-        "@bbm/tracker": "workspace:*",
         "@clerk/nextjs": "^7.15.0",
         "@clerk/ui": "^1.47.5",
         "@fontsource-variable/geist": "^5.3.1",
         "@fontsource-variable/jetbrains-mono": "^5.3.1",
+        "@repo/shared": "workspace:*",
         "@silk-hq/components": "^0.10.3",
         "@tabler/icons-react": "^3.59.0",
         "@tanstack/react-table": "^8.21.3",
@@ -56,8 +56,8 @@
         "typescript": "^5",
       },
     },
-    "packages/tracker": {
-      "name": "@bbm/tracker",
+    "packages/shared": {
+      "name": "@repo/shared",
       "dependencies": {
         "zod": "^4.4.3",
       },
@@ -129,8 +129,6 @@
     "@base-ui/utils": ["@base-ui/utils@0.5.0", "", { "dependencies": { "@babel/runtime": "^7.29.7 || ^8.0.0", "@floating-ui/utils": "^0.2.12", "reselect": "^5.3.0", "use-sync-external-store": "^1.7.0" }, "peerDependencies": { "@types/react": "^17 || ^18 || ^19", "react": "^17 || ^18 || ^19", "react-dom": "^17 || ^18 || ^19" }, "optionalPeers": ["@types/react"] }, "sha512-dYGGcEttjkYiMoa5nHm8vLaJ2UcuTWxo3BFAwOYXeRg/q7UVVvA6cacEIXEs3FgBfK1CGtW1ptElqs7wsx+t9A=="],
 
     "@bbm/backend": ["@bbm/backend@workspace:apps/backend"],
-
-    "@bbm/tracker": ["@bbm/tracker@workspace:packages/tracker"],
 
     "@bbm/web": ["@bbm/web@workspace:apps/web"],
 
@@ -319,6 +317,8 @@
     "@nolyfill/is-core-module": ["@nolyfill/is-core-module@1.0.39", "", {}, "sha512-nn5ozdjYQpUCZlWGuxcJY/KpxkWQs4DcbMCmKojjyrYDEAGy4Ce19NN4v5MduafTwJlbKc99UA8YhSVqq9yPZA=="],
 
     "@opentelemetry/api": ["@opentelemetry/api@1.9.1", "", {}, "sha512-gLyJlPHPZYdAk1JENA9LeHejZe1Ti77/pTeFm/nMXmQH/HFZlcS/O2XJB+L8fkbrNSqhdtlvjBVjxwUYanNH5Q=="],
+
+    "@repo/shared": ["@repo/shared@workspace:packages/shared"],
 
     "@rtsao/scc": ["@rtsao/scc@1.1.0", "", {}, "sha512-zt6OdqaDoOnJ1ZYsCYGt9YmWzDXl4vQdKTyJev62gFhRGKdx7mcT54V9KIjg+d2wi9EXsPvAPKe7i7WjfVWB8g=="],
 

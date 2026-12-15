@@ -1,4 +1,4 @@
-import { blankResume, mergeLinkedInProfile, type Resume } from "@bbm/tracker/resume";
+import { blankResume, mergeLinkedInProfile, type Resume } from "@repo/shared/resume";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import type { Metadata } from "next";
 

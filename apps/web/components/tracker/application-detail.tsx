@@ -1,6 +1,6 @@
 "use client";
 
-import { interviewLabels, stageLabels, type Application, type InterviewKind } from "@bbm/tracker";
+import { interviewLabels, stageLabels, type Application, type InterviewKind } from "@repo/shared";
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";

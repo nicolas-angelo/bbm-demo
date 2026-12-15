@@ -3,7 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import type { Application, NewApplication, NewInterview } from "@bbm/tracker";
+import type { Application, NewApplication, NewInterview } from "@repo/shared";
 import { connect } from "@tursodatabase/database";
 
 import { createApp } from "./app";

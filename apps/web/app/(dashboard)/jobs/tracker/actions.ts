@@ -1,6 +1,6 @@
 "use server";
 
-import { applicationFields, interviewFields, newApplication, newInterview, trackerId } from "@bbm/tracker";
+import { applicationFields, interviewFields, newApplication, newInterview, trackerId } from "@repo/shared";
 import { revalidatePath } from "next/cache";
 
 import { jobPostings } from "@/lib/learning";

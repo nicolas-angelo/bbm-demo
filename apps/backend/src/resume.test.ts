@@ -3,7 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { blankResume, mergeLinkedInProfile } from "@bbm/tracker/resume";
+import { blankResume, mergeLinkedInProfile } from "@repo/shared/resume";
 
 import { createApp } from "./app";
 import { openStore } from "./store";

@@ -1,6 +1,6 @@
 "use client";
 
-import { interviewKinds, interviewLabels, stageLabels, stages, type ApplicationFields, type Interview } from "@bbm/tracker";
+import { interviewKinds, interviewLabels, stageLabels, stages, type ApplicationFields, type Interview } from "@repo/shared";
 import { Scroll } from "@silk-hq/components";
 import { ArrowUpRight } from "lucide-react";
 import { useRouter } from "next/navigation";

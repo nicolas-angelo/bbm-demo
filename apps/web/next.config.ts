@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   allowedDevOrigins: ["sonly-nonvisional-mckenna.ngrok-free.dev"],
-  transpilePackages: ["@bbm/tracker"],
+  transpilePackages: ["@repo/shared"],
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

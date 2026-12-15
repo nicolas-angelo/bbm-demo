@@ -1,8 +1,8 @@
 import { mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
 
-import type { Application, ApplicationFields, ApplicationSummary, Interview, InterviewFields, NewApplication, NewInterview } from "@bbm/tracker";
-import type { Resume } from "@bbm/tracker/resume";
+import type { Application, ApplicationFields, ApplicationSummary, Interview, InterviewFields, NewApplication, NewInterview } from "@repo/shared";
+import type { Resume } from "@repo/shared/resume";
 import { connect } from "@tursodatabase/database";
 
 const schema = `

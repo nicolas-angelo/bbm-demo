@@ -1,5 +1,5 @@
 {
-  "name": "@bbm/tracker",
+  "name": "@repo/shared",
   "private": true,
   "type": "module",
   "exports": {

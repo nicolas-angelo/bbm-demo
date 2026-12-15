@@ -1,6 +1,6 @@
 "use server";
 
-import { resumeFields } from "@bbm/tracker/resume";
+import { resumeFields } from "@repo/shared/resume";
 import { auth, currentUser } from "@clerk/nextjs/server";
 
 import { backendRequest } from "@/lib/backend";

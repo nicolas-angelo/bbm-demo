@@ -1,6 +1,6 @@
 "use client";
 
-import { mergeLinkedInProfile, type Resume, type ResumePosition } from "@bbm/tracker/resume";
+import { mergeLinkedInProfile, type Resume, type ResumePosition } from "@repo/shared/resume";
 import { Plus, RefreshCw } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
 

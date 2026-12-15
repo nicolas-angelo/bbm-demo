@@ -1,7 +1,7 @@
 import "server-only";
 
 import { clerkClient, type User } from "@clerk/nextjs/server";
-import type { LinkedInProfile, ResumePosition } from "@bbm/tracker/resume";
+import type { LinkedInProfile, ResumePosition } from "@repo/shared/resume";
 
 export function linkedInAccount(user: User) {
   return user.externalAccounts.find((account) =>

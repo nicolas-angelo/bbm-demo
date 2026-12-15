@@ -1,4 +1,4 @@
-import { trackerId } from "@bbm/tracker";
+import { trackerId } from "@repo/shared";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";

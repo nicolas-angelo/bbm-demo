@@ -1,4 +1,4 @@
-import { trackerId } from "@bbm/tracker";
+import { trackerId } from "@repo/shared";
 import { auth } from "@clerk/nextjs/server";
 import { Plus } from "lucide-react";
 import type { Metadata } from "next";

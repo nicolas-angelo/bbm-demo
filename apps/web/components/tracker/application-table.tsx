@@ -1,6 +1,6 @@
 "use client";
 
-import { stageLabels, stages, type ApplicationSummary } from "@bbm/tracker";
+import { stageLabels, stages, type ApplicationSummary } from "@repo/shared";
 import { flexRender, getCoreRowModel, getSortedRowModel, useReactTable, type ColumnDef } from "@tanstack/react-table";
 import { ArrowDown, ArrowDownUp, ArrowUp, BriefcaseBusiness } from "lucide-react";
 import { useRouter } from "next/navigation";
