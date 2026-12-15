@@ -1,6 +1,6 @@
 "use client";
 
-import { Scroll, Sheet } from "@silk-hq/components";
+import { Sheet } from "@silk-hq/components";
 import { X } from "lucide-react";
 import { useState } from "react";
 
@@ -29,13 +29,7 @@ export function MobileAddApplicationSheet({ requestId, onDismiss }: { requestId:
                   <X aria-hidden="true" />
                 </Sheet.Trigger>
               </header>
-              <Scroll.Root className="flex min-h-0 flex-1">
-                <Scroll.View className="h-full min-h-0 w-full">
-                  <Scroll.Content className="w-full px-4 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-                    <ApplicationForm requestId={requestId} />
-                  </Scroll.Content>
-                </Scroll.View>
-              </Scroll.Root>
+              <ApplicationForm requestId={requestId} onCancel={() => setPresented(false)} mobile />
             </div>
           </Sheet.Content>
         </Sheet.View>

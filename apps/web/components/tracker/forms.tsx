@@ -1,15 +1,17 @@
 "use client";
 
 import { interviewKinds, interviewLabels, stageLabels, stages, type ApplicationFields, type Interview } from "@bbm/tracker";
+import { Scroll } from "@silk-hq/components";
 import { ArrowUpRight } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useId, useState } from "react";
+import { useActionState, useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
 
 import { saveApplication, saveInterview, type TrackerActionState } from "@/app/(dashboard)/jobs/tracker/actions";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { applicationDetailPath } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
@@ -25,76 +27,181 @@ export function SaveStatus({ state }: { state: TrackerActionState }) {
   return null;
 }
 
-export function ApplicationForm({ application, requestId, onCancel }: {
+const applicationSteps = [
+  { value: "company", label: "Company" },
+  { value: "application", label: "Application" },
+  { value: "interviews", label: "Interviews" },
+] as const;
+
+function ApplicationPanelBody({ children, inSheet, mobile }: {
+  children: ReactNode;
+  inSheet: boolean;
+  mobile: boolean;
+}) {
+  if (mobile) {
+    return (
+      <Scroll.Root className="flex h-full min-h-0">
+        <Scroll.View className="h-full min-h-0 w-full">
+          <Scroll.Content className="w-full px-4 py-5">{children}</Scroll.Content>
+        </Scroll.View>
+      </Scroll.Root>
+    );
+  }
+
+  return <div className={cn(inSheet && "h-full overflow-y-auto px-4 py-5 sm:px-6")}>{children}</div>;
+}
+
+export function ApplicationForm({ application, requestId, onCancel, interviews, mobile = false }: {
   application?: ApplicationFields & { id: string };
   requestId?: string;
   onCancel?: () => void;
+  interviews?: ReactNode;
+  mobile?: boolean;
 }) {
   const [values, setValues] = useState<ApplicationFields>(application ?? blank);
   const [state, action, pending] = useActionState(saveApplication.bind(null, application?.id ?? null), {});
+  const [step, setStep] = useState(application ? 1 : 0);
+  const [furthestStep, setFurthestStep] = useState(0);
   const router = useRouter();
-  const prefix = useId();
+  const formId = useId();
+  const inSheet = Boolean(onCancel);
+  const isLastStep = step === applicationSteps.length - 1;
+  const busy = pending || Boolean(state.applicationId);
+
   useEffect(() => {
     if (state.applicationId) router.replace(applicationDetailPath(state.applicationId), { scroll: false });
   }, [router, state.applicationId]);
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    const form = event.currentTarget;
+    if (busy) {
+      event.preventDefault();
+      return;
+    }
+
+    const panels = application || isLastStep ? [0, 1] : [step];
+    for (const panel of panels) {
+      const invalid = form.parentElement?.querySelector<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
+        `[data-application-step="${panel}"] [form="${formId}"]:invalid`,
+      );
+      if (invalid) {
+        event.preventDefault();
+        setStep(panel);
+        requestAnimationFrame(() => invalid.reportValidity());
+        return;
+      }
+    }
+
+    if (!application && !isLastStep) {
+      event.preventDefault();
+      setStep(step + 1);
+      setFurthestStep(Math.max(furthestStep, step + 1));
+    }
+  }
+
   const input = (key: keyof ApplicationFields, label: string, options: { type?: string; inputMode?: "url"; placeholder?: string; maxLength?: number; required?: boolean } = {}) => (
     <Field>
-      <FieldLabel htmlFor={`${prefix}-${key}`}>{label}</FieldLabel>
-      <Input id={`${prefix}-${key}`} name={key} value={values[key] ?? ""} onChange={(event) => setValues((previous) => ({ ...previous, [key]: event.target.value }))} {...options} />
+      <FieldLabel htmlFor={`${formId}-${key}`}>{label}</FieldLabel>
+      <Input id={`${formId}-${key}`} form={formId} name={key} value={values[key] ?? ""} onChange={(event) => setValues((previous) => ({ ...previous, [key]: event.target.value }))} {...options} />
     </Field>
   );
 
   return (
-    <form action={action} className={cn("flex flex-col", onCancel ? "h-full min-h-0" : "gap-5")}>
-      {requestId && <input type="hidden" name="requestId" value={requestId} />}
-      <div className={cn("flex flex-col gap-5", onCancel && "min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6")}>
-        {application?.jobUrl && (
-          <a href={application.jobUrl} target="_blank" rel="noreferrer" className="inline-flex w-fit items-center gap-1 text-sm font-medium underline underline-offset-4">
-            Open job posting <ArrowUpRight className="size-4" aria-hidden="true" />
-          </a>
-        )}
-        <FieldGroup className="gap-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            {input("company", "Company", { required: true, maxLength: 160 })}
-            {input("role", "Role", { required: true, maxLength: 160 })}
-          </div>
-          {input("companyWebsite", "Company website", { inputMode: "url", placeholder: "example.com", maxLength: 2048 })}
-          {input("jobUrl", "Job posting URL", { type: "url", maxLength: 2048 })}
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field>
-              <FieldLabel htmlFor={`${prefix}-stage`}>Stage</FieldLabel>
-              <NativeSelect id={`${prefix}-stage`} name="stage" className="w-full" value={values.stage} onChange={(event) => setValues((previous) => ({ ...previous, stage: event.target.value as ApplicationFields["stage"] }))}>
-                {stages.map((stage) => <NativeSelectOption key={stage} value={stage}>{stageLabels[stage]}</NativeSelectOption>)}
-              </NativeSelect>
-            </Field>
-            {input("appliedOn", "Date applied", { type: "date" })}
-          </div>
-          {input("nextAction", "Next action", { maxLength: 240 })}
-          {input("followUpOn", "Follow-up date", { type: "date" })}
-          <FieldSet className="gap-3">
-            <FieldLegend variant="label">Recruiter contact</FieldLegend>
-            <FieldGroup className="grid gap-4 sm:grid-cols-2">
-              {input("recruiterName", "Recruiter name", { maxLength: 160 })}
-              {input("recruiterEmail", "Recruiter email", { type: "email", maxLength: 254 })}
+    <div className={cn("flex flex-col", inSheet && "min-h-0 flex-1")}>
+      <form id={formId} action={action} onSubmit={handleSubmit} noValidate>
+        {requestId && <input type="hidden" name="requestId" value={requestId} />}
+      </form>
+      <Tabs
+        value={applicationSteps[step].value}
+        onValueChange={(value) => {
+          const next = applicationSteps.findIndex((item) => item.value === value);
+          if (next >= 0) setStep(next);
+        }}
+        className={cn("gap-0", inSheet && "min-h-0 flex-1")}
+      >
+        <div className={cn("shrink-0 py-4", inSheet && "border-b px-4 sm:px-6")}>
+          <TabsList aria-label={application ? "Application details" : "Application steps"} className="grid w-full grid-cols-3 md:w-80">
+            {applicationSteps.map(({ value, label }, index) => (
+              <TabsTrigger key={value} value={value} disabled={busy || (!application && index > furthestStep)}>
+                {label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </div>
+        <TabsContent value="company" keepMounted data-application-step="0" className="min-h-0">
+          <ApplicationPanelBody inSheet={inSheet} mobile={mobile}>
+            <FieldGroup className="gap-4">
+              <FieldGroup className="grid gap-4 sm:grid-cols-2">
+                {input("company", "Company", { required: true, maxLength: 160 })}
+                {input("role", "Role", { required: true, maxLength: 160 })}
+              </FieldGroup>
+              {input("companyWebsite", "Company website", { inputMode: "url", placeholder: "example.com", maxLength: 2048 })}
+              <FieldSet className="gap-3">
+                <FieldLegend variant="label">Recruiter contact</FieldLegend>
+                <FieldGroup className="grid gap-4 sm:grid-cols-2">
+                  {input("recruiterName", "Recruiter name", { maxLength: 160 })}
+                  {input("recruiterEmail", "Recruiter email", { type: "email", maxLength: 254 })}
+                </FieldGroup>
+              </FieldSet>
             </FieldGroup>
-          </FieldSet>
-          <Field>
-            <FieldLabel htmlFor={`${prefix}-notes`}>Notes</FieldLabel>
-            <Textarea id={`${prefix}-notes`} name="notes" rows={3} maxLength={8000} value={values.notes ?? ""} onChange={(event) => setValues((previous) => ({ ...previous, notes: event.target.value }))} />
-          </Field>
-        </FieldGroup>
-      </div>
-      <footer className={cn(
-        "flex flex-wrap items-center gap-3",
-        onCancel && "flex-col items-stretch border-t bg-popover px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6",
-      )}>
-        <SaveStatus state={state} />
-        <Button type="submit" disabled={pending} className={application ? undefined : "max-md:w-full"}>
-          {pending ? "Saving…" : application ? "Save changes" : "Add application"}
-        </Button>
-        {onCancel && <Button type="button" variant="outline" disabled={pending} onClick={onCancel}>Cancel</Button>}
-      </footer>
-    </form>
+          </ApplicationPanelBody>
+        </TabsContent>
+        <TabsContent value="application" keepMounted data-application-step="1" className="min-h-0">
+          <ApplicationPanelBody inSheet={inSheet} mobile={mobile}>
+            <FieldGroup className="gap-4">
+              <FieldGroup className="grid gap-4 sm:grid-cols-2">
+                <Field>
+                  <FieldLabel htmlFor={`${formId}-stage`}>Stage</FieldLabel>
+                  <NativeSelect id={`${formId}-stage`} form={formId} name="stage" className="w-full" value={values.stage} onChange={(event) => setValues((previous) => ({ ...previous, stage: event.target.value as ApplicationFields["stage"] }))}>
+                    {stages.map((stage) => <NativeSelectOption key={stage} value={stage}>{stageLabels[stage]}</NativeSelectOption>)}
+                  </NativeSelect>
+                </Field>
+                {input("appliedOn", "Date applied", { type: "date" })}
+              </FieldGroup>
+              {input("nextAction", "Next action", { maxLength: 240 })}
+              {input("followUpOn", "Follow-up date", { type: "date" })}
+              {input("jobUrl", "Job posting URL", { type: "url", maxLength: 2048 })}
+              {application?.jobUrl && (
+                <a href={application.jobUrl} target="_blank" rel="noreferrer" className="inline-flex w-fit items-center gap-1 text-sm font-medium underline underline-offset-4">
+                  Open job posting <ArrowUpRight className="size-4" aria-hidden="true" />
+                </a>
+              )}
+              <Field>
+                <FieldLabel htmlFor={`${formId}-notes`}>Notes</FieldLabel>
+                <Textarea id={`${formId}-notes`} form={formId} name="notes" rows={3} maxLength={8000} value={values.notes ?? ""} onChange={(event) => setValues((previous) => ({ ...previous, notes: event.target.value }))} />
+              </Field>
+            </FieldGroup>
+          </ApplicationPanelBody>
+        </TabsContent>
+        <TabsContent value="interviews" keepMounted className="min-h-0">
+          <ApplicationPanelBody inSheet={inSheet} mobile={mobile}>
+            {interviews ?? (
+              <div className="flex flex-col gap-2">
+                <h2 className="text-base font-medium">Interview rounds</h2>
+                <p className="text-muted-foreground">You can record interview rounds after adding this application.</p>
+              </div>
+            )}
+          </ApplicationPanelBody>
+        </TabsContent>
+      </Tabs>
+      {(!application || !isLastStep) && (
+        <footer className={cn(
+          "flex shrink-0 flex-wrap items-center gap-3 pt-5",
+          inSheet && "flex-col items-stretch border-t bg-popover px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6",
+        )}>
+          {(application || isLastStep) && <SaveStatus state={state} />}
+          <Button type="submit" form={formId} disabled={busy}>
+            {busy ? "Saving…" : application ? "Save changes" : isLastStep ? "Add application" : "Next"}
+          </Button>
+          {onCancel && (
+            <div className="flex gap-3">
+              {!application && step > 0 && <Button type="button" variant="outline" className="flex-1" disabled={busy} onClick={() => setStep(step - 1)}>Back</Button>}
+              <Button type="button" variant="outline" className="flex-1" disabled={busy} onClick={onCancel}>Cancel</Button>
+            </div>
+          )}
+        </footer>
+      )}
+    </div>
   );
 }
 
