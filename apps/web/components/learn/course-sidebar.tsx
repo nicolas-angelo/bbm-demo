@@ -96,7 +96,7 @@ export function CourseSidebar({ title, courseHref, modules = [] }: CourseSidebar
       <SidebarTrigger
         aria-label="Toggle course sidebar"
         aria-expanded={isMobile ? openMobile : open}
-        size="icon"
+        size="icon-lg"
         className="fixed right-[max(0.75rem,env(safe-area-inset-right))] bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-45 rounded-full bg-neutral-950 text-white shadow-md hover:bg-neutral-800 hover:text-white dark:hover:bg-neutral-800"
       />
     </>
