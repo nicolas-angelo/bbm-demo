@@ -6,6 +6,7 @@ import { Suspense } from "react";
 
 import { PageIntro } from "@/components/learning-views";
 import { ApplicationDetail, ApplicationDetailSheet } from "@/components/tracker/application-detail";
+import { CompanyMedia } from "@/components/tracker/company-media";
 import { buttonVariants } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -47,7 +48,12 @@ async function ApplicationDetailContent({ params, inSheet }: ApplicationDetailPa
   return (
     <div className="flex w-full max-w-3xl flex-col gap-4">
       <Link href={navigation.tracker.href} className={buttonVariants({ variant: "outline", className: "self-start" })}>Back to tracker</Link>
-      <PageIntro title={result.role} description={result.company} />
+      <header className="flex items-center gap-3">
+        <CompanyMedia website={result.companyWebsite} />
+        <div className="min-w-0 wrap-anywhere">
+          <PageIntro title={result.role} description={result.company} />
+        </div>
+      </header>
       <ApplicationDetail key={result.id} application={result} requestId={requestId} />
     </div>
   );
