@@ -93,7 +93,6 @@ export default function DashboardPage() {
               <Link href={href} className={buttonVariants({ variant: "outline", className: "w-full justify-between" })}>
                 {action} <ArrowRight data-icon="inline-end" aria-hidden="true" />
               </Link>
-              {href === "/jobs" && <Link href="/jobs/tracker" className={buttonVariants({ variant: "ghost", className: "w-full" })}>Application Tracker</Link>}
             </CardFooter>
           </Card>
         ))}
