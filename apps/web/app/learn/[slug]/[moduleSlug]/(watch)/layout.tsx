@@ -1,6 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 
 import { LessonWatchView } from "@/components/learn/course-player";
+import { LessonProgressProvider } from "@/components/learn/lesson-progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getLesson, type LessonParams } from "@/lib/lessons";
 
@@ -10,13 +11,15 @@ async function LessonVideo({ params, children, details }: WatchLayoutProps) {
   const { lesson, course } = await getLesson(params);
 
   return (
-    <LessonWatchView
-      details={details}
-      lessonPath={`/learn/${course.slug}/${lesson.slug}`}
-      video={{ id: `${course.slug}:${lesson.slug}`, title: lesson.title, source: lesson.video }}
-    >
-      {children}
-    </LessonWatchView>
+    <LessonProgressProvider key={`${course.slug}:${lesson.slug}`} courseSlug={course.slug} lessonSlug={lesson.slug}>
+      <LessonWatchView
+        details={details}
+        lessonPath={`/learn/${course.slug}/${lesson.slug}`}
+        video={{ id: `${course.slug}:${lesson.slug}`, title: lesson.title, source: lesson.video }}
+      >
+        {children}
+      </LessonWatchView>
+    </LessonProgressProvider>
   );
 }
 

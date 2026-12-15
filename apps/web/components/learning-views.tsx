@@ -1,10 +1,13 @@
-import { BriefcaseBusiness } from "lucide-react";
+import type { CourseProgress } from "@repo/shared/learn";
+import { ArrowRight, BriefcaseBusiness } from "lucide-react";
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { buttonVariants } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import type { enrolledCourses, jobPostings } from "@/lib/learning";
+import type { jobPostings } from "@/lib/learning";
 
 export function PageIntro({ title, description }: { title: string; description: string }) {
   return (
@@ -15,23 +18,47 @@ export function PageIntro({ title, description }: { title: string; description: 
   );
 }
 
-export function CourseCard({ course }: { course: (typeof enrolledCourses)[number] }) {
-  const progress = Math.round((course.completedLessons / course.totalLessons) * 100);
+export function CourseProgressBar({ course }: { course: CourseProgress }) {
+  const progress = Math.round((course.completedModules / course.moduleCount) * 100);
+  const completed = `${course.completedModules} of ${course.moduleCount} modules complete`;
 
   return (
-    <Card>
+    <div className="flex flex-col gap-2">
+      <div className="flex justify-between gap-2 text-xs text-muted-foreground">
+        <span>{completed}</span>
+        <span className="tabular-nums">{progress}%</span>
+      </div>
+      <Progress value={progress} aria-label={`${course.title} progress`} aria-valuetext={completed} />
+    </div>
+  );
+}
+
+export function resumeCourseHref(course: CourseProgress) {
+  return `/learn/${encodeURIComponent(course.slug)}/${encodeURIComponent(course.resumeModuleSlug)}`;
+}
+
+export function CourseCard({ course }: { course: CourseProgress }) {
+  const action = course.completedModules === course.moduleCount ? "Review course" : "Continue course";
+  return (
+    <Card className="min-w-0">
       <CardHeader className="gap-2">
         <Badge variant="secondary" className="w-fit">{course.category}</Badge>
-        <CardTitle className="text-base leading-snug">{course.title}</CardTitle>
+        <CardTitle><h2 className="text-base leading-snug">{course.title}</h2></CardTitle>
         <CardDescription>{course.description}</CardDescription>
       </CardHeader>
-      <CardContent className="mt-auto flex flex-col gap-2">
-        <div className="flex justify-between gap-2 font-mono text-xs text-muted-foreground">
-          <span>{course.completedLessons}/{course.totalLessons} lessons</span>
-          <span>{progress}%</span>
-        </div>
-        <Progress value={progress} aria-label={`${course.title} progress`} />
+      <CardContent className="mt-auto">
+        <CourseProgressBar course={course} />
       </CardContent>
+      <CardFooter>
+        <Link
+          href={resumeCourseHref(course)}
+          className={buttonVariants({ variant: "outline", className: "w-full justify-between" })}
+          aria-label={`${action}: ${course.title}`}
+        >
+          {action}
+          <ArrowRight data-icon="inline-end" aria-hidden="true" />
+        </Link>
+      </CardFooter>
     </Card>
   );
 }

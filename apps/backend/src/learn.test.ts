@@ -3,7 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { getVimeoVideo, getYouTubeVideoId, videoSource, type Course, type CourseSummary } from "@repo/shared/learn";
+import { getVimeoVideo, getYouTubeVideoId, videoSource, type Course, type CourseProgress, type CourseSummary } from "@repo/shared/learn";
 import { connect } from "@tursodatabase/database";
 
 import { createApp } from "./app";
@@ -84,6 +84,63 @@ test("seeds the learning catalog once and scopes authored courses and modules to
     expect(persisted.modules[0].video).toEqual(module.video);
     expect(persisted.modules[0].body).toBe(notes);
     expect(await (await get("/courses", "bob")).json()).toHaveLength(3);
+  } finally {
+    await store.close();
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("tracks lesson progress by user, resumes incomplete lessons, and persists across restarts", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "bbm-learning-progress-"));
+  const file = join(directory, "learning.sqlite");
+  let store = await openStore(file);
+  const authenticate = async (request: Request) => request.headers.get("x-test-user");
+  let app = createApp(store, authenticate);
+  const request = (path: string, user: string, method = "GET", body?: object) => app.request(path, {
+    method,
+    headers: { "content-type": "application/json", "x-test-user": user },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const progress = "/courses/progress/summary";
+  const firstLesson = "recruiting-in-the-ai-era";
+  const secondLesson = "linkedin-for-humans-and-ai";
+  const lesson = (slug: string) => `/courses/ignite-2-0/modules/${slug}/progress`;
+  const readProgress = async (user: string): Promise<CourseProgress[]> => (await request(progress, user)).json();
+
+  try {
+    expect((await app.request(progress)).status).toBe(401);
+    expect(await readProgress("alice")).toEqual([]);
+    expect(await (await request(lesson(firstLesson), "alice", "PUT", {})).json()).toEqual({ completed: false });
+    expect((await readProgress("alice"))[0]).toMatchObject({ completedModules: 0, moduleCount: 6, resumeModuleSlug: firstLesson });
+    expect((await request(lesson(firstLesson), "alice", "PUT", { completed: false })).status).toBe(400);
+    expect((await request(lesson("unknown"), "alice", "PUT", { completed: true })).status).toBe(404);
+    expect(await (await request(lesson(firstLesson), "alice", "PUT", { completed: true })).json()).toEqual({ completed: true });
+    expect(await (await request(lesson(firstLesson), "alice", "PUT", {})).json()).toEqual({ completed: true });
+    expect((await readProgress("alice"))[0]).toMatchObject({ completedModules: 1, resumeModuleSlug: secondLesson });
+    expect(await readProgress("bob")).toEqual([]);
+
+    const lastLesson = lesson("your-interview-evidence-kit");
+    expect(await (await request(lastLesson, "alice", "PUT", { completed: true })).json()).toEqual({ completed: true });
+    expect((await readProgress("alice"))[0]).toMatchObject({ completedModules: 2, resumeModuleSlug: secondLesson });
+
+    expect((await request("/courses", "alice", "POST", { title: "Progress", description: "Private practice." })).status).toBe(201);
+    expect((await request("/courses/progress/modules", "alice", "POST", {
+      title: "Draft", description: "Private lesson.", video: { type: "vimeo", url: "https://vimeo.com/1084537" },
+    })).status).toBe(201);
+    expect((await request("/courses/progress", "alice")).status).toBe(200);
+    expect((await request("/courses/progress/modules/draft/progress", "bob", "PUT", {})).status).toBe(404);
+    expect(await (await request("/courses/progress/modules/draft/progress", "alice", "PUT", { completed: true })).json()).toEqual({ completed: true });
+    expect((await readProgress("alice")).map(({ slug }) => slug)).toEqual(["progress", "ignite-2-0"]);
+    expect((await readProgress("alice"))[0]).toMatchObject({ moduleCount: 1, completedModules: 1, resumeModuleSlug: "draft" });
+    expect(await readProgress("bob")).toEqual([]);
+
+    await store.close();
+    store = await openStore(file);
+    app = createApp(store, authenticate);
+    expect((await readProgress("alice")).map(({ slug, completedModules }) => [slug, completedModules])).toEqual([
+      ["progress", 1], ["ignite-2-0", 2],
+    ]);
+    expect(await readProgress("bob")).toEqual([]);
   } finally {
     await store.close();
     await rm(directory, { recursive: true, force: true });

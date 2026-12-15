@@ -1,4 +1,4 @@
-import type { Course, CourseModule, CourseSummary, NewCourse, NewCourseModule, VideoSource } from "@repo/shared/learn";
+import type { Course, CourseModule, CourseProgress, CourseSummary, NewCourse, NewCourseModule, VideoSource } from "@repo/shared/learn";
 import type { connect } from "@tursodatabase/database";
 
 import { sampleCourses } from "./learn-samples";
@@ -30,6 +30,17 @@ const schema = `
     PRIMARY KEY (course_id, slug),
     UNIQUE (course_id, position)
   );
+
+  CREATE TABLE IF NOT EXISTS course_module_progress (
+    user_id TEXT NOT NULL,
+    course_id INTEGER NOT NULL,
+    module_slug TEXT NOT NULL,
+    completed INTEGER NOT NULL CHECK (completed IN (0, 1)),
+    activity_order INTEGER NOT NULL,
+    PRIMARY KEY (user_id, course_id, module_slug),
+    FOREIGN KEY (course_id, module_slug) REFERENCES course_modules (course_id, slug) ON DELETE CASCADE
+  );
+  CREATE INDEX IF NOT EXISTS course_progress_activity ON course_module_progress (user_id, activity_order);
 `;
 
 // Run within the store's startup transaction so lessons and their course seed together.
@@ -65,10 +76,16 @@ export async function initializeLearning(db: Database) {
   }
 }
 
-const summary = `slug, title, description, category, cover_image AS coverImage, owner_id AS ownerId,
+const summary = `courses.slug, courses.title, courses.description, courses.category,
+  courses.cover_image AS coverImage, courses.owner_id AS ownerId,
   (SELECT COUNT(*) FROM course_modules WHERE course_id = courses.id) AS moduleCount`;
 type CourseRow = Omit<CourseSummary, "canEdit"> & { ownerId: string | null };
+type CourseProgressRow = CourseRow & Pick<CourseProgress, "completedModules" | "resumeModuleSlug">;
 type ModuleRow = Omit<CourseModule, "video"> & { videoType: VideoSource["type"]; videoUrl: string };
+type ModuleProgressRow = { completed: number };
+
+const visibleModule = `FROM courses JOIN course_modules ON course_modules.course_id = courses.id
+  WHERE courses.slug = ? AND course_modules.slug = ? AND (courses.owner_id IS NULL OR courses.owner_id = ?)`;
 
 function toSummary({ ownerId, ...course }: CourseRow): CourseSummary {
   return { ...course, canEdit: ownerId !== null };
@@ -103,6 +120,50 @@ export function createLearningStore(db: Database) {
       const rows = await (await db.prepare(`SELECT ${summary} FROM courses
         WHERE owner_id IS NULL OR owner_id = ? ORDER BY owner_id IS NOT NULL, id`)).all(userId) as CourseRow[];
       return rows.map(toSummary);
+    },
+
+    async listCourseProgress(userId: string): Promise<CourseProgress[]> {
+      const rows = await (await db.prepare(`WITH progress AS (
+        SELECT course_id, SUM(completed) AS completedModules, MAX(activity_order) AS lastActivity
+        FROM course_module_progress WHERE user_id = ?1 GROUP BY course_id
+      ), incomplete AS (
+        SELECT lesson.course_id, lesson.slug, lesson.position FROM course_modules AS lesson
+        JOIN progress ON progress.course_id = lesson.course_id
+        LEFT JOIN course_module_progress AS tracked
+          ON tracked.course_id = lesson.course_id AND tracked.module_slug = lesson.slug AND tracked.user_id = ?1
+        WHERE COALESCE(tracked.completed, 0) = 0
+      ), resume AS (
+        SELECT progress.course_id, progress.completedModules, progress.lastActivity, recent.module_slug AS recentSlug,
+          COALESCE(MIN(CASE WHEN incomplete.position >= recentLesson.position THEN incomplete.position END),
+            MIN(incomplete.position)) AS nextPosition
+        FROM progress
+        JOIN course_module_progress AS recent
+          ON recent.course_id = progress.course_id AND recent.activity_order = progress.lastActivity AND recent.user_id = ?1
+        JOIN course_modules AS recentLesson ON recentLesson.course_id = progress.course_id AND recentLesson.slug = recent.module_slug
+        LEFT JOIN incomplete ON incomplete.course_id = progress.course_id
+        GROUP BY progress.course_id, progress.completedModules, progress.lastActivity, recent.module_slug
+      )
+      SELECT ${summary}, resume.completedModules, COALESCE(nextLesson.slug, resume.recentSlug) AS resumeModuleSlug
+      FROM courses JOIN resume ON resume.course_id = courses.id
+      LEFT JOIN course_modules AS nextLesson ON nextLesson.course_id = courses.id AND nextLesson.position = resume.nextPosition
+      WHERE courses.owner_id IS NULL OR courses.owner_id = ?1
+      ORDER BY resume.lastActivity DESC`)).all(userId) as CourseProgressRow[];
+      return rows.map(({ completedModules, resumeModuleSlug, ...course }) => ({
+        ...toSummary(course), completedModules, resumeModuleSlug,
+      }));
+    },
+
+    async updateModuleProgress(userId: string, courseSlug: string, moduleSlug: string, completed: boolean): Promise<{ completed: boolean } | null> {
+      const row = await (await db.prepare(`INSERT INTO course_module_progress
+        (user_id, course_id, module_slug, completed, activity_order)
+        SELECT ?, courses.id, course_modules.slug, ?,
+          (SELECT COALESCE(MAX(activity_order), 0) + 1 FROM course_module_progress WHERE user_id = ?)
+        ${visibleModule}
+        ON CONFLICT (user_id, course_id, module_slug) DO UPDATE SET
+          completed = MAX(course_module_progress.completed, excluded.completed),
+          activity_order = excluded.activity_order
+        RETURNING completed`)).get(userId, Number(completed), userId, courseSlug, moduleSlug, userId) as ModuleProgressRow | undefined;
+      return row ? { completed: row.completed === 1 } : null;
     },
 
     async readCourse(userId: string, slug: string): Promise<Course | null> {

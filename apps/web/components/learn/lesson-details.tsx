@@ -2,6 +2,7 @@ import { ArrowLeft, ArrowRight, Clock3 } from "lucide-react";
 import Link from "next/link";
 
 import { LessonNotes } from "@/components/learn/lesson-notes";
+import { LessonCompletion } from "@/components/learn/lesson-progress";
 import { buttonVariants } from "@/components/ui/button";
 import { getLesson, type LessonParams } from "@/lib/lessons";
 
@@ -25,6 +26,7 @@ export async function LessonDetails({ params }: LessonParams) {
           {(lesson.durationMinutes ?? 0) > 0 && <span className="flex items-center gap-1.5"><Clock3 className="size-4 text-muted-foreground" aria-hidden="true" />{lesson.durationMinutes} min</span>}
         </div>
       </header>
+      <LessonCompletion />
       {(hasNotes || course.canEdit) && (
         <article aria-label="Lesson notes" className="flex min-w-0 max-w-prose flex-col gap-5">
           <div className="flex flex-wrap items-center justify-between gap-3">

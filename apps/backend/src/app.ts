@@ -1,5 +1,5 @@
 import { applicationFields, interviewFields, newApplication, newInterview } from "@repo/shared";
-import { learningSlug, moduleNotesUpdate, newCourse, newCourseModule } from "@repo/shared/learn";
+import { learningSlug, moduleNotesUpdate, moduleProgressUpdate, newCourse, newCourseModule } from "@repo/shared/learn";
 import { resumeFields } from "@repo/shared/resume";
 import { Hono, type MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
@@ -46,6 +46,7 @@ export function createApp(store: TrackerStore, authenticate: (request: Request) 
   });
 
   app.get("/courses", async (c) => c.json(await store.listCourses(c.get("userId"))));
+  app.get("/courses/progress/summary", async (c) => c.json(await store.listCourseProgress(c.get("userId"))));
 
   app.get("/courses/:slug", async (c) => {
     const slug = learningSlug.safeParse(c.req.param("slug"));
@@ -82,6 +83,16 @@ export function createApp(store: TrackerStore, authenticate: (request: Request) 
     if (!notes.success) return c.json({ error: "Lesson notes must be 20,000 characters or fewer." }, 400);
     const saved = await store.updateModuleNotes(c.get("userId"), course.data, module.data, notes.data.body);
     return saved ? c.json({ ok: true }) : c.json({ error: "Module not found." }, 404);
+  });
+
+  app.put("/courses/:courseSlug/modules/:moduleSlug/progress", async (c) => {
+    const course = learningSlug.safeParse(c.req.param("courseSlug"));
+    const module = learningSlug.safeParse(c.req.param("moduleSlug"));
+    if (!course.success || !module.success) return c.json({ error: "Module not found." }, 404);
+    const input = moduleProgressUpdate.safeParse(await c.req.json().catch(() => null));
+    if (!input.success) return c.json({ error: "Invalid lesson progress." }, 400);
+    const progress = await store.updateModuleProgress(c.get("userId"), course.data, module.data, input.data.completed === true);
+    return progress ? c.json(progress) : c.json({ error: "Module not found." }, 404);
   });
 
   app.get("/applications", async (c) => c.json(await store.list(c.get("userId"))));

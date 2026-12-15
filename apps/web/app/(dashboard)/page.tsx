@@ -2,10 +2,11 @@ import { ArrowRight, BookOpen, BriefcaseBusiness, CalendarClock, ListChecks, Ter
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { CourseProgressBar, resumeCourseHref } from "@/components/learning-views";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { BackendError } from "@/lib/backend";
-import { listCourses } from "@/lib/courses";
+import { listCourseProgress, listCourses } from "@/lib/courses";
 import { interviewPrompts, jobPostings } from "@/lib/learning";
 import { applicationDetailPath, navigation } from "@/lib/navigation";
 import { nextFollowUp, TrackerError } from "@/lib/tracker";
@@ -53,6 +54,23 @@ async function NextFollowUp() {
 }
 
 async function CoursePreviews() {
+  const started = await listCourseProgress().catch((error) => {
+    if (error instanceof BackendError) return [];
+    throw error;
+  });
+  if (started.length) {
+    return (
+      <ul className="divide-y border-y">
+        {started.slice(0, 3).map((course) => (
+          <li key={course.slug} className="flex flex-col gap-2 py-3">
+            <Link href={resumeCourseHref(course)} className="w-fit text-sm font-medium hover:underline">{course.title}</Link>
+            <CourseProgressBar course={course} />
+          </li>
+        ))}
+      </ul>
+    );
+  }
+
   const courses = await listCourses().catch((error) => {
     if (error instanceof BackendError) return [];
     throw error;

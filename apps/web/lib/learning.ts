@@ -1,27 +1,3 @@
-export const enrolledCourses = [
-  {
-    title: "Modern Web Development",
-    category: "Frontend",
-    description: "Build accessible web experiences with React and Next.js.",
-    completedLessons: 6,
-    totalLessons: 10,
-  },
-  {
-    title: "Designing Reliable APIs",
-    category: "Backend",
-    description: "Model resources, handle failures, and evolve APIs without breaking clients.",
-    completedLessons: 4,
-    totalLessons: 8,
-  },
-  {
-    title: "Database Fundamentals",
-    category: "Data",
-    description: "Use indexes, transactions, and query plans to build reliable applications.",
-    completedLessons: 0,
-    totalLessons: 6,
-  },
-];
-
 export const jobPostings = [
   { id: "studio-north-junior-engineer", title: "Junior Software Engineer", company: "Studio North", location: "Remote", type: "Full-time" },
   { id: "fieldwork-labs-backend-engineer", title: "Backend Engineer", company: "Fieldwork Labs", location: "New York, NY", type: "Full-time" },

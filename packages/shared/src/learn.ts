@@ -61,6 +61,7 @@ const title = z.string().trim().min(1).max(120);
 const description = z.string().trim().min(1).max(500);
 export const lessonNotes = z.string().max(20000);
 export const moduleNotesUpdate = z.strictObject({ body: lessonNotes });
+export const moduleProgressUpdate = z.strictObject({ completed: z.literal(true).optional() });
 
 export const newCourse = z.strictObject({
   slug: learningSlug.optional(),
@@ -89,3 +90,7 @@ export type CourseSummary = NewCourse & {
   moduleCount: number;
 };
 export type Course = CourseSummary & { modules: CourseModule[] };
+export type CourseProgress = CourseSummary & {
+  completedModules: number;
+  resumeModuleSlug: string;
+};
