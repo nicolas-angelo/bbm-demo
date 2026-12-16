@@ -134,7 +134,7 @@ export default function DashboardPage() {
           </p>
         </div>
         <div className="dashboard-hero-art pointer-events-none absolute inset-y-0 right-0 -z-10 hidden w-2/5 items-center justify-center sm:flex" aria-hidden="true">
-          <div className="grid size-24 rotate-[-10deg] place-items-center rounded-3xl border border-primary/25 bg-background/85 text-primary shadow-lg xl:size-28">
+          <div className="dashboard-terminal grid size-24 rotate-[-10deg] place-items-center rounded-3xl border text-primary xl:size-28">
             <Terminal className="size-12" strokeWidth={1.25} />
           </div>
         </div>
