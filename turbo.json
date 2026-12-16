@@ -11,8 +11,6 @@
       "outputs": [".next/**", "!.next/cache/**", "dist/**"]
     },
     "start": { "cache": false, "persistent": true },
-    "@bbm/web#dev": { "cache": false, "persistent": true, "passThroughEnv": ["CS_API_KEY"] },
-    "@bbm/web#start": { "cache": false, "persistent": true, "passThroughEnv": ["CS_API_KEY"] },
     "lint": {},
     "typecheck": {},
     "@bbm/web#typecheck": { "outputs": [".next/types/**"] },

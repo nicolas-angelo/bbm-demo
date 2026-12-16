@@ -8,13 +8,12 @@ export const navigation = {
   tracker: { href: "/jobs/tracker", label: "Application Tracker" },
   interviews: { href: "/interviews", label: "Interview Prep" },
   assistant: { href: "/assistant", label: "Assistant" },
-  resumeBuilder: { href: "/tools/resume-builder", label: "Resume Builder" },
 };
 
 export const toolsLabel = "Tools";
 export const courseLinks = [navigation.myCourses, navigation.catalog];
 export const jobLinks = [navigation.jobs, navigation.tracker];
-export const toolLinks = [navigation.resumeBuilder, navigation.interviews];
+export const toolLinks = [navigation.interviews];
 export const signInPath = "/auth/sign-in";
 
 export function applicationDetailPath(id: string) {

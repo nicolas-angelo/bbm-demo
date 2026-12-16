@@ -2,7 +2,6 @@ import { mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
 
 import type { Application, ApplicationFields, ApplicationSummary, Interview, InterviewFields, NewApplication, NewInterview } from "@repo/shared";
-import type { Resume } from "@repo/shared/resume";
 import { connect } from "@tursodatabase/database";
 
 import { createLearningStore, initializeLearning } from "./learn-store";
@@ -11,11 +10,6 @@ import { createRecommendations } from "./recommendations";
 import { createProfiles, initializeProfiles } from "./profiles";
 
 const schema = `
-  CREATE TABLE IF NOT EXISTS resumes (
-    user_id TEXT PRIMARY KEY NOT NULL,
-    resume TEXT NOT NULL
-  );
-
   CREATE TABLE IF NOT EXISTS applications (
     id TEXT PRIMARY KEY NOT NULL,
     user_id TEXT NOT NULL,
@@ -104,14 +98,6 @@ export async function openStore(file: string) {
     ...learning,
     ...profiles,
     ...createRecommendations(db, profiles, learning),
-    async readResume(userId: string): Promise<Resume | null> {
-      const row = await (await db.prepare("SELECT resume FROM resumes WHERE user_id = ?")).get(userId) as { resume: string } | undefined;
-      return row ? JSON.parse(row.resume) : null;
-    },
-    async saveResume(userId: string, resume: Resume) {
-      await (await db.prepare(`INSERT INTO resumes (user_id, resume) VALUES (?, ?)
-        ON CONFLICT (user_id) DO UPDATE SET resume = excluded.resume`)).run(userId, JSON.stringify(resume));
-    },
     async list(userId: string) {
       return await (await db.prepare(`SELECT ${summary} FROM applications WHERE user_id = ? ORDER BY updated_at DESC, id`)).all(userId) as ApplicationSummary[];
     },
