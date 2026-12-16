@@ -135,15 +135,19 @@
   background: linear-gradient(105deg, color-mix(in oklab, var(--primary) 18%, var(--background)), var(--background));
 }
 
-.dashboard-hero-art {
+.dashboard-hero-art::before {
+  content: "";
+  position: absolute;
+  inset: 0;
   background-image: radial-gradient(color-mix(in oklab, var(--primary) 28%, transparent) 1px, transparent 1px);
   background-size: 18px 18px;
   mask-image: linear-gradient(to right, transparent, black 22%, black 85%, transparent);
 }
 
 .dashboard-terminal {
-  background: linear-gradient(145deg, oklch(0.34 0.012 248), oklch(0.24 0.01 250) 52%, oklch(0.16 0.008 252));
-  border-color: oklch(0.43 0.012 248 / 55%);
+  position: relative;
+  background: oklch(0.25 0.012 248) linear-gradient(145deg, oklch(0.42 0.014 248), oklch(0.31 0.012 250) 46%, oklch(0.20 0.009 252));
+  border-color: oklch(0.40 0.012 248);
   box-shadow:
     inset 1px 1px 2px oklch(1 0 0 / 14%),
     inset -2px -2px 5px oklch(0 0 0 / 44%),
