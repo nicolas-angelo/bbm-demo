@@ -1,4 +1,5 @@
 import type { Article } from "@repo/shared/tracks";
+import { cn } from "cn";
 import { Clock } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -8,13 +9,24 @@ import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 
 export function ForYou({ articles }: { articles: Article[] }) {
-  if (!articles.length) return null;
+  const total = articles.length;
+  if (!total) return null;
+  const itemStyle = total === 1
+    ? "sm:basis-1/2 lg:basis-1/3"
+    : cn(
+        "basis-[84%]",
+        total === 2 ? "sm:basis-[56%]" : "sm:basis-[44%]",
+        total > 3 && "lg:basis-[30%]",
+      );
+  const imageSizes = total === 1
+    ? "(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+    : `${total > 3 ? "(min-width: 1024px) 30vw, " : ""}(min-width: 640px) ${total === 2 ? 56 : 44}vw, 84vw`;
 
   return (
     <Carousel aria-labelledby="for-you-title" opts={{ align: "start" }}>
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 id="for-you-title" className="text-xl font-semibold tracking-tight">For You</h2>
-        {articles.length > 1 && (
+        {total > 1 && (
           <div className="flex gap-2">
             <CarouselPrevious className="static" size="icon" />
             <CarouselNext className="static" size="icon" />
@@ -23,7 +35,7 @@ export function ForYou({ articles }: { articles: Article[] }) {
       </div>
       <CarouselContent className="py-1">
         {articles.map((article) => (
-          <CarouselItem key={article.id} className={articles.length === 1 ? "sm:basis-1/2 lg:basis-1/3" : "basis-[84%] sm:basis-1/2 lg:basis-1/3"}>
+          <CarouselItem key={article.id} className={itemStyle}>
             <Link
               href={`/articles/${encodeURIComponent(article.id)}`}
               className="group/article block h-full rounded-xl focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
@@ -34,7 +46,7 @@ export function ForYou({ articles }: { articles: Article[] }) {
                     src={article.coverImage}
                     alt=""
                     fill
-                    sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 84vw"
+                    sizes={imageSizes}
                     className="object-cover"
                   />
                 </div>
