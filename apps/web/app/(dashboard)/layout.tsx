@@ -18,12 +18,14 @@ async function DashboardShell({ children }: { children: ReactNode }) {
 
   return (
     <TooltipProvider>
-      <SidebarProvider>
+      <SidebarProvider className="h-dvh min-h-0 overflow-hidden">
         <AppSidebar />
-        <SidebarInset className="min-w-0">
+        <SidebarInset className="min-w-0 overflow-hidden">
           <Suspense fallback={<div className="h-15 shrink-0 border-b" />}><WorkspaceHeader /></Suspense>
-          <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-8 sm:py-8 xl:px-10">
-            {children}
+          <div className="min-h-0 flex-1 overflow-y-auto" data-slot="dashboard-content">
+            <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-8 sm:py-8 xl:px-10">
+              {children}
+            </div>
           </div>
         </SidebarInset>
       </SidebarProvider>
