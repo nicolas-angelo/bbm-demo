@@ -96,7 +96,14 @@ export async function POST(request: Request) {
     if (upstream.status === 404) {
       return json({ error: "ConnectSafely couldn’t find the profile or a connected LinkedIn account." }, 404);
     }
-    if (!upstream.ok) return json({ error: "ConnectSafely could not complete the LinkedIn lookup." }, 502);
+    if (!upstream.ok) {
+      const failure = record(await upstream.json().catch(() => null));
+      const message = string(failure.error) ?? string(record(failure.error).message) ?? string(failure.message);
+      if (message === "Failed to get LinkedIn authentication credentials") {
+        return json({ error: "LinkedIn import is unavailable. Connect a LinkedIn account in the ConnectSafely dashboard, then try again." }, 503);
+      }
+      return json({ error: "ConnectSafely could not complete the LinkedIn lookup." }, 502);
+    }
 
     const data = record(await upstream.json());
     const profile = record(data.profile);
