@@ -16,6 +16,7 @@ export const resumeFields = z.object({
   email: z.string().trim().max(254).refine((email) => !email || z.email().safeParse(email).success),
   headline: z.string().trim().max(250),
   bio: z.string().trim().max(5000),
+  linkedinProfileUrl: z.string().max(2048).regex(/^https:\/\/www\.linkedin\.com\/in\/[^/?#]+$/).optional(),
   positions: z.array(resumePosition).max(50).refine((positions) =>
     new Set(positions.map((position) => position.id)).size === positions.length
   ),

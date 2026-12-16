@@ -1,4 +1,7 @@
+import { createHash } from "node:crypto";
+
 import { auth } from "@clerk/nextjs/server";
+import type { LinkedInProfile } from "@repo/shared/resume";
 
 function record(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value)
@@ -45,6 +48,22 @@ function experienceDate(value: unknown) {
   return typeof year === "number" && Number.isInteger(year) && year > 0
     ? { year, month: typeof month === "number" && Number.isInteger(month) && month >= 1 && month <= 12 ? month : null }
     : string(value);
+}
+
+const months = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+
+function resumeMonth(value: ReturnType<typeof experienceDate> | undefined): string {
+  if (value && typeof value === "object") {
+    return value.month && value.year >= 1000 && value.year <= 9999
+      ? `${value.year}-${String(value.month).padStart(2, "0")}`
+      : "";
+  }
+  const iso = value?.match(/^([1-9]\d{3}-(?:0[1-9]|1[0-2]))(?:-\d{2}(?:T.*)?)?$/);
+  if (iso) return iso[1];
+  const named = value?.match(/^([a-z]{3,9})\s+([1-9]\d{3})$/i);
+  if (!named) return "";
+  const month = months.indexOf(named[1].slice(0, 3).toLowerCase()) + 1;
+  return month ? `${named[2]}-${String(month).padStart(2, "0")}` : "";
 }
 
 export async function POST(request: Request) {
@@ -106,19 +125,42 @@ export async function POST(request: Request) {
     });
 
     const currentRole = experiences.find((role) => role.isCurrent === true);
-    return json({
-      profile: {
-        profileUrl: `https://www.linkedin.com/in/${encodeURIComponent(profileId)}`,
-        fullName: string(profile.fullName) ??
-          ([string(profile.firstName), string(profile.lastName)].filter(Boolean).join(" ") || null),
-        headline: string(profile.headline),
-        bio: string(profile.summary) ?? string(profile.about),
-        location: location(profile.geoLocation) ?? location(profile.location),
-        currentTitle: string(profile.jobTitle) ?? currentRole?.title ?? null,
-        currentCompany: string(profile.companyName) ?? currentRole?.company ?? null,
-      },
-      experiences,
-    });
+    const details = {
+      profileUrl: `https://www.linkedin.com/in/${encodeURIComponent(profileId)}`,
+      fullName: string(profile.fullName) ??
+        ([string(profile.firstName), string(profile.lastName)].filter(Boolean).join(" ") || null),
+      headline: string(profile.headline),
+      bio: string(profile.summary) ?? string(profile.about),
+      location: location(profile.geoLocation) ?? location(profile.location),
+      currentTitle: string(profile.jobTitle) ?? currentRole?.title ?? null,
+      currentCompany: string(profile.companyName) ?? currentRole?.company ?? null,
+    };
+    const positionCounts = new Map<string, number>();
+    const resumeProfile: LinkedInProfile = {
+      linkedinProfileUrl: details.profileUrl,
+      ...(details.fullName && { fullName: details.fullName.slice(0, 200) }),
+      ...(details.headline && { headline: details.headline.slice(0, 250) }),
+      ...(details.bio && { bio: details.bio.slice(0, 5000) }),
+      positions: experiences.slice(0, 50).map((role) => {
+        const [rangeStart, rangeEnd] = role.dateRange?.split(/\s+[-–—]\s+|\s*[–—]\s*/) ?? [];
+        const startMonth = resumeMonth(role.startDate) || resumeMonth(rangeStart);
+        const endMonth = role.isCurrent ? "" : resumeMonth(role.endDate) || resumeMonth(rangeEnd);
+        const key = JSON.stringify([profileId, role.company, role.title, startMonth || rangeStart]).toLowerCase();
+        const positionId = createHash("sha256").update(key).digest("base64url");
+        const count = (positionCounts.get(positionId) ?? 0) + 1;
+        positionCounts.set(positionId, count);
+        return {
+          id: `linkedin-url:${positionId}:${count}`,
+          title: role.title?.slice(0, 200) ?? "",
+          company: role.company?.slice(0, 200) ?? "",
+          location: role.location?.slice(0, 200) ?? "",
+          startMonth,
+          endMonth,
+          description: role.description?.slice(0, 4000) ?? "",
+        };
+      }),
+    };
+    return json({ profile: details, experiences, resumeProfile });
   } catch {
     return timeout.aborted
       ? json({ error: "The LinkedIn lookup timed out. Try again." }, 504)

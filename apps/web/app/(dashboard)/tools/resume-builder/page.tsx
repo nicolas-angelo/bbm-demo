@@ -2,7 +2,6 @@ import { blankResume, mergeLinkedInProfile, type Resume } from "@repo/shared/res
 import { auth, currentUser } from "@clerk/nextjs/server";
 import type { Metadata } from "next";
 
-import { LinkedInConnect } from "@/components/resume/linkedin-connect";
 import { ResumeEditor } from "@/components/resume/resume-editor";
 import { backendRequest } from "@/lib/backend";
 import { importLinkedInResume, linkedInAccount } from "@/lib/linkedin-resume";
@@ -13,18 +12,6 @@ export default async function ResumeBuilderPage() {
   await auth.protect();
   const user = await currentUser();
   const account = user && linkedInAccount(user);
-
-  if (!user || !account) {
-    return (
-      <main className="mx-auto grid min-h-[65vh] max-w-xl place-items-center">
-        <div className="flex flex-col items-center gap-4 text-center">
-          <h1 className="text-2xl font-semibold tracking-tight">Resume Builder</h1>
-          <p className="text-sm text-muted-foreground">Connect LinkedIn to start building your resume.</p>
-          <LinkedInConnect />
-        </div>
-      </main>
-    );
-  }
 
   let stored: Resume | null;
   try {
@@ -38,15 +25,15 @@ export default async function ResumeBuilderPage() {
     );
   }
 
-  const imported = stored ? null : await importLinkedInResume(user, account);
+  const imported = !stored && user && account ? await importLinkedInResume(user, account) : null;
   const draft = {
     ...blankResume,
-    fullName: [account.firstName, account.lastName].filter(Boolean).join(" ").slice(0, 200),
-    email: account.emailAddress ?? "",
+    fullName: [account?.firstName ?? user?.firstName, account?.lastName ?? user?.lastName].filter(Boolean).join(" ").slice(0, 200),
+    email: account?.emailAddress || user?.primaryEmailAddress?.emailAddress || "",
   };
   return (
     <ResumeEditor
-      accountId={account.externalAccountId ?? account.id}
+      accountId={account?.externalAccountId ?? account?.id}
       initialResume={stored ?? mergeLinkedInProfile(draft, imported?.profile ?? {})}
       initialNotice={imported?.notice}
       reconnectInitially={imported?.reconnect}

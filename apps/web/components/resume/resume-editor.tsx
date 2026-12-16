@@ -1,6 +1,6 @@
 "use client";
 
-import { mergeLinkedInProfile, type Resume, type ResumePosition } from "@repo/shared/resume";
+import { mergeLinkedInProfile, type LinkedInProfile, type Resume, type ResumePosition } from "@repo/shared/resume";
 import { Plus, RefreshCw } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
 
@@ -40,7 +40,7 @@ function ResumeField({
 export function ResumeEditor({
   accountId, initialResume, initialNotice, reconnectInitially,
 }: {
-  accountId: string;
+  accountId?: string;
   initialResume: Resume;
   initialNotice?: string;
   reconnectInitially?: boolean;
@@ -50,6 +50,10 @@ export function ResumeEditor({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<"sync" | "save" | null>(null);
   const [reconnect, setReconnect] = useState(Boolean(reconnectInitially));
+  const [profileUrl, setProfileUrl] = useState(initialResume.linkedinProfileUrl ?? "");
+  const profileUrlId = useId();
+  const saveFormId = useId();
+  const isResync = profileUrl.trim() ? profileUrl.trim() === resume.linkedinProfileUrl : Boolean(accountId);
 
   function updateProfile(field: keyof Omit<Resume, "positions">, value: string) {
     setResume((current) => ({ ...current, [field]: value }));
@@ -75,11 +79,35 @@ export function ResumeEditor({
     setNotice("");
   }
 
-  async function sync() {
+  async function sync(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const url = profileUrl.trim();
+    if (!url && !accountId) {
+      setError("Enter your LinkedIn profile URL.");
+      return;
+    }
     setBusy("sync");
     setError("");
     setNotice("");
     try {
+      if (url) {
+        const response = await fetch("/api/linkedin/profile", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ profileUrl: url }),
+        });
+        const result = await response.json() as { resumeProfile?: LinkedInProfile; error?: string };
+        if (!response.ok || !result.resumeProfile) {
+          setError(result.error ?? "Couldn’t import the LinkedIn profile. Please try again.");
+          return;
+        }
+        const profile = result.resumeProfile;
+        setResume((current) => mergeLinkedInProfile(current, profile));
+        setProfileUrl(profile.linkedinProfileUrl ?? profileUrl);
+        setNotice("LinkedIn details imported. Review your draft and save.");
+        return;
+      }
+
       const result = await syncResume();
       if ("profile" in result && result.profile) {
         const profile = result.profile;
@@ -115,27 +143,46 @@ export function ResumeEditor({
   }
 
   return (
-    <main className="mx-auto max-w-3xl">
-      <form className="flex flex-col gap-6" onSubmit={save} aria-busy={busy !== null}>
-        <header className="flex flex-wrap items-center justify-between gap-4">
-          <h1 className="text-2xl font-semibold tracking-tight">Resume Builder</h1>
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="outline" disabled={busy !== null} onClick={sync}>
-              <RefreshCw data-icon="inline-start" aria-hidden="true" />
-              {busy === "sync" ? "Syncing…" : "Resync from LinkedIn"}
-            </Button>
-            <Button type="submit" disabled={busy !== null}>
-              {busy === "save" ? "Saving…" : "Save resume"}
-            </Button>
-          </div>
-        </header>
-        {(notice || error || reconnect) && (
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            {notice && <p role="status" className="text-sm text-muted-foreground">{notice}</p>}
-            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-            {reconnect && <LinkedInConnect accountId={accountId} disabled={busy !== null} />}
-          </div>
-        )}
+    <main className="mx-auto flex max-w-3xl flex-col gap-6">
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-2xl font-semibold tracking-tight">Resume Builder</h1>
+        <Button type="submit" form={saveFormId} disabled={busy !== null}>
+          {busy === "save" ? "Saving…" : "Save resume"}
+        </Button>
+      </header>
+      <Card>
+        <CardHeader><CardTitle><h2>LinkedIn</h2></CardTitle></CardHeader>
+        <CardContent>
+          <form className="flex flex-col gap-3" onSubmit={sync} aria-busy={busy === "sync"}>
+            <FieldGroup>
+              <Field>
+                <FieldLabel htmlFor={profileUrlId}>LinkedIn profile URL</FieldLabel>
+                <Input
+                  id={profileUrlId}
+                  inputMode="url"
+                  autoComplete="url"
+                  placeholder="https://www.linkedin.com/in/your-profile"
+                  value={profileUrl}
+                  required={!accountId}
+                  maxLength={2048}
+                  disabled={busy !== null}
+                  onChange={(event) => setProfileUrl(event.target.value)}
+                />
+              </Field>
+            </FieldGroup>
+            <div className="flex flex-wrap items-start gap-2">
+              <Button type="submit" variant="outline" disabled={busy !== null}>
+                <RefreshCw data-icon="inline-start" aria-hidden="true" />
+                {busy === "sync" ? "Importing…" : isResync ? "Resync from LinkedIn" : "Import from LinkedIn"}
+              </Button>
+              {(!accountId || reconnect) && <LinkedInConnect accountId={accountId} disabled={busy !== null} />}
+            </div>
+          </form>
+        </CardContent>
+      </Card>
+      {notice && <p role="status" className="text-sm text-muted-foreground">{notice}</p>}
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      <form id={saveFormId} onSubmit={save} aria-busy={busy === "save"}>
         <fieldset disabled={busy !== null} className="flex min-w-0 flex-col gap-6">
           <legend className="sr-only">Resume details</legend>
           <Card>
