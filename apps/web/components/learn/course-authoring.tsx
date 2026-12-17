@@ -1,16 +1,17 @@
 "use client";
 
+import type { LearningDetails } from "@repo/shared/learn";
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState, useId, useState } from "react";
 
-import { createCourse, createCourseModule, saveModuleNotes } from "@/app/learn/actions";
+import { saveLearningDetails } from "@/app/admin/courses/actions";
+import { createCourseModule, saveModuleNotes } from "@/app/admin/courses/module-actions";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
-import { navigation } from "@/lib/navigation";
 
 const sourceOptions = {
   vimeo: { label: "Vimeo", placeholder: "https://vimeo.com/1084537", help: "Paste a Vimeo video URL." },
@@ -30,9 +31,15 @@ function FormFooter({ back, error, pending, label }: { back: string; error?: str
   );
 }
 
-export function CourseCreationForm() {
-  const [state, action, pending] = useActionState(createCourse, {});
-  const [draft, setDraft] = useState({ title: "", category: "", description: "" });
+export function LearningDetailsForm({ courseSlug, lessonSlug = null, details, back }: {
+  courseSlug: string;
+  lessonSlug?: string | null;
+  details: LearningDetails;
+  back: string;
+}) {
+  const [state, action, pending] = useActionState(saveLearningDetails.bind(null, courseSlug, lessonSlug), {});
+  const [draft, setDraft] = useState(details);
+  const fieldId = useId();
 
   return (
     <form action={action}>
@@ -40,26 +47,22 @@ export function CourseCreationForm() {
         <CardContent>
           <FieldGroup>
             <Field>
-              <FieldLabel htmlFor="course-title">Course title</FieldLabel>
-              <Input id="course-title" name="title" value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} maxLength={120} required />
+              <FieldLabel htmlFor={`${fieldId}-title`}>{lessonSlug ? "Module title" : "Course title"}</FieldLabel>
+              <Input id={`${fieldId}-title`} name="title" value={draft.title} onChange={event => setDraft({ ...draft, title: event.target.value })} maxLength={120} required />
             </Field>
             <Field>
-              <FieldLabel htmlFor="course-category">Category</FieldLabel>
-              <Input id="course-category" name="category" value={draft.category} onChange={(event) => setDraft({ ...draft, category: event.target.value })} maxLength={60} />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="course-description">Description</FieldLabel>
-              <Textarea id="course-description" name="description" value={draft.description} onChange={(event) => setDraft({ ...draft, description: event.target.value })} maxLength={500} rows={4} required />
+              <FieldLabel htmlFor={`${fieldId}-description`}>Description</FieldLabel>
+              <Textarea id={`${fieldId}-description`} name="description" value={draft.description} onChange={event => setDraft({ ...draft, description: event.target.value })} maxLength={500} rows={4} required />
             </Field>
           </FieldGroup>
         </CardContent>
-        <FormFooter back={navigation.catalog.href} error={state.error} pending={pending} label="Create course" />
+        <FormFooter back={back} error={state.error} pending={pending} label="Save changes" />
       </Card>
     </form>
   );
 }
 
-export function ModuleCreationForm({ courseSlug }: { courseSlug: string }) {
+export function ModuleCreationForm({ courseSlug, back }: { courseSlug: string; back: string }) {
   const [state, action, pending] = useActionState(createCourseModule.bind(null, courseSlug), {});
   const [source, setSource] = useState<keyof typeof sourceOptions>("vimeo");
   const [draft, setDraft] = useState({ title: "", description: "", body: "", durationMinutes: "", videoUrl: "" });
@@ -98,7 +101,7 @@ export function ModuleCreationForm({ courseSlug }: { courseSlug: string }) {
             </Field>
           </FieldGroup>
         </CardContent>
-        <FormFooter back={`/learn/${encodeURIComponent(courseSlug)}`} error={state.error} pending={pending} label="Create module" />
+        <FormFooter back={back} error={state.error} pending={pending} label="Create module" />
       </Card>
     </form>
   );
@@ -125,7 +128,7 @@ function LessonNotesField({ value, onChange }: { value: string; onChange: (value
   );
 }
 
-export function LessonNotesForm({ courseSlug, moduleSlug, body }: { courseSlug: string; moduleSlug: string; body: string }) {
+export function LessonNotesForm({ courseSlug, moduleSlug, body, back }: { courseSlug: string; moduleSlug: string; body: string; back: string }) {
   const [state, action, pending] = useActionState(saveModuleNotes.bind(null, courseSlug, moduleSlug), {});
   const [draft, setDraft] = useState(body);
 
@@ -135,7 +138,7 @@ export function LessonNotesForm({ courseSlug, moduleSlug, body }: { courseSlug: 
         <CardContent>
           <LessonNotesField value={draft} onChange={setDraft} />
         </CardContent>
-        <FormFooter back={`/learn/${courseSlug}/${moduleSlug}`} error={state.error} pending={pending} label="Save notes" />
+        <FormFooter back={back} error={state.error} pending={pending} label="Save notes" />
       </Card>
     </form>
   );

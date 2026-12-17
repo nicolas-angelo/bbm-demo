@@ -1,9 +1,5 @@
 import type { Sample } from "./tracks";
 
-const igniteCover = "/courses/covers/ignite-2-0.webp";
-const interviewCover = "/courses/covers/ai-enabled-engineering-interviews.webp";
-const aiCover = "/courses/covers/ai-engineer-accelerator.webp";
-
 export const samples: Sample[] = [
   {
     kind: "jobs", tracks: [], goals: ["job"], tags: ["javascript", "typescript"], categories: ["Software engineering"],
@@ -21,7 +17,7 @@ export const samples: Sample[] = [
     item: { id: "common-thread-senior-platform-engineer", title: "Senior Platform Engineer", company: "Common Thread", location: "Remote", type: "Contract" },
   },
   {
-    kind: "jobs", tracks: ["frontend", "product", "ai"], goals: ["job", "craft", "ai"], tags: ["typescript", "react", "nextjs", "accessibility"], categories: ["Frontend", "AI interfaces"],
+    kind: "jobs", tracks: ["ai"], goals: ["job", "craft", "ai"], tags: ["typescript", "react", "nextjs", "accessibility"], categories: ["Frontend", "AI interfaces"],
     experience: "mid",
     item: { id: "daybreak-frontend-ai", title: "Frontend Engineer, AI Workflows", company: "Daybreak Software", location: "Remote", type: "Full-time" },
   },
@@ -31,24 +27,14 @@ export const samples: Sample[] = [
     item: { id: "folio-full-stack", title: "Senior Full-Stack Engineer", company: "Folio Works", location: "Boston, MA", type: "Full-time" },
   },
   {
-    kind: "jobs", tracks: ["backend", "ai"], goals: ["job", "switch", "ai"], tags: ["python", "java", "postgresql", "evals"], categories: ["Backend", "Applied AI"],
+    kind: "jobs", tracks: ["ai"], goals: ["job", "switch", "ai"], tags: ["python", "java", "postgresql", "evals"], categories: ["Backend", "Applied AI"],
     experience: "mid",
     item: { id: "stillwater-applied-ai", title: "Backend Engineer, Applied AI", company: "Stillwater Systems", location: "Chicago, IL", type: "Full-time" },
   },
   {
-    kind: "jobs", tracks: ["fde", "ai"], goals: ["job", "switch", "ai"], tags: ["python", "typescript", "integrations"], categories: ["Customer delivery", "Applied AI"],
-    experience: "senior",
-    item: { id: "clearroute-fde", title: "Forward Deployed Engineer", company: "Clearroute Labs", location: "New York, NY", type: "Full-time" },
-  },
-  {
-    kind: "jobs", tracks: ["platform", "security"], goals: ["job", "craft"], tags: ["rust", "kubernetes", "observability"], categories: ["Infrastructure", "Security"],
+    kind: "jobs", tracks: ["platform", "security"], goals: ["job", "craft"], tags: ["rust", "kubernetes", "observability"], categories: ["Infrastructure"],
     experience: "staff",
     item: { id: "portage-platform", title: "Staff Infrastructure Engineer", company: "Portage Cloud", location: "Remote", type: "Full-time" },
-  },
-  {
-    kind: "jobs", tracks: ["security", "backend"], goals: ["job", "switch"], tags: ["python", "java", "authorization"], categories: ["Product security"],
-    experience: "mid",
-    item: { id: "seam-product-security", title: "Product Security Engineer", company: "Seam Systems", location: "Toronto, ON", type: "Full-time" },
   },
   {
     kind: "jobs", tracks: ["devrel", "fde"], goals: ["job", "switch", "craft"], tags: ["javascript", "python", "documentation"], categories: ["Developer relations"],
@@ -82,7 +68,7 @@ export const samples: Sample[] = [
     },
   },
   {
-    kind: "interviews", tracks: ["backend", "platform", "fullstack"], goals: ["interviews", "craft"], tags: ["go", "java", "redis"], categories: ["System design"],
+    kind: "interviews", tracks: ["backend", "platform"], goals: ["interviews", "craft"], tags: ["go", "java", "redis"], categories: ["System design"],
     experience: "senior",
     item: {
       id: "design-a-rate-limiter",
@@ -111,7 +97,7 @@ export const samples: Sample[] = [
     },
   },
   {
-    kind: "interviews", tracks: ["frontend", "product", "ai"], goals: ["interviews", "craft", "ai"], tags: ["typescript", "react", "accessibility"], categories: ["Frontend", "AI interfaces"],
+    kind: "interviews", tracks: ["ai"], goals: ["interviews", "craft", "ai"], tags: ["typescript", "react", "accessibility"], categories: ["Frontend", "AI interfaces"],
     experience: "mid", proficiency: "occasional",
     item: {
       id: "design-streaming-reply-ui",
@@ -127,23 +113,7 @@ export const samples: Sample[] = [
     },
   },
   {
-    kind: "interviews", tracks: ["fde", "ai", "product"], goals: ["interviews", "switch", "ai"], tags: ["python", "integrations", "evals"], categories: ["Customer delivery"],
-    experience: "senior", proficiency: "regular",
-    item: {
-      id: "scope-a-customer-pilot",
-      title: "Scope a two-week customer pilot",
-      category: "Customer delivery",
-      difficulty: "Hard",
-      description: "A customer wants to automate intake across three systems. You have two weeks, one engineer, and access to a small set of anonymized cases.",
-      checkpoints: [
-        "Identify one workflow and a metric the customer can use to judge the pilot.",
-        "Decide which system to integrate first and explain what happens when an input falls outside the pilot scope.",
-        "Describe who owns ongoing support and what evidence would justify moving to production.",
-      ],
-    },
-  },
-  {
-    kind: "interviews", tracks: ["ai", "backend", "fullstack"], goals: ["interviews", "switch", "ai"], tags: ["python", "postgresql", "evals"], categories: ["Applied AI"],
+    kind: "interviews", tracks: ["ai", "fde"], goals: ["interviews", "switch", "ai"], tags: ["python", "postgresql", "evals"], categories: ["Applied AI"],
     experience: "mid", proficiency: "occasional",
     item: {
       id: "verify-an-ai-assisted-fix",
@@ -171,22 +141,6 @@ export const samples: Sample[] = [
         "Identify which users and endpoints are affected and what you would compare to the previous release.",
         "Explain how traces, saturation metrics, and rollout history would change the order of your next checks.",
         "Give a rollback threshold and describe how you would verify recovery.",
-      ],
-    },
-  },
-  {
-    kind: "interviews", tracks: ["security", "backend"], goals: ["interviews", "craft"], tags: ["authorization", "postgresql", "java"], categories: ["Product security"],
-    experience: "mid",
-    item: {
-      id: "review-workspace-export-access",
-      title: "Review access controls for exports",
-      category: "Product security",
-      difficulty: "Medium",
-      description: "Design the authorization checks for a workspace export that is generated asynchronously and downloaded later.",
-      checkpoints: [
-        "Decide which permissions the service should check at creation and again at download.",
-        "Explain how an export is tied to a workspace and what happens when membership changes mid-job.",
-        "Name tests for expired access, cross-workspace requests, and audit events.",
       ],
     },
   },
@@ -228,7 +182,7 @@ export const samples: Sample[] = [
       id: "portfolio-project-evidence",
       title: "Turn a side project into interview evidence",
       category: "Career development",
-      coverImage: igniteCover,
+      coverImage: "/articles/covers/portfolio-project-evidence.webp",
       minutes: 3,
       body: `Pick one moment when your project forced you to make a choice. A weekend scheduling tool might have started with an email for every change. When a volunteer edited four shifts at once, that behavior became distracting. You combined changes into a digest to keep notifications useful.
 
@@ -243,7 +197,7 @@ End with one thing you would revisit if the project grew. For the scheduler, you
       id: "practice-an-interview-explanation",
       title: "Practice explaining a technical decision",
       category: "Interview practice",
-      coverImage: interviewCover,
+      coverImage: "/articles/covers/practice-an-interview-explanation.webp",
       minutes: 3,
       body: `Write down a decision you made on a project. Give yourself two minutes to explain the situation, two approaches you considered, the approach you chose, and what you learned afterward. Record the first attempt so you can hear which details need more context.
 
@@ -258,7 +212,7 @@ Repeat the same story with one change in the scenario, such as half the time or 
       id: "make-pull-requests-reviewable",
       title: "Make a pull request easier to review",
       category: "Engineering practice",
-      coverImage: igniteCover,
+      coverImage: "/articles/covers/make-pull-requests-reviewable.webp",
       minutes: 3,
       body: `Put the expected behavior in the first paragraph. For a checkout change, describe what the customer sees when they submit twice or return after a timeout. The reviewer can then use the diff to see whether the proposed behavior holds.
 
@@ -268,13 +222,13 @@ Include the check you ran and the scenario it covers. A screenshot helps for a l
     },
   },
   {
-    kind: "articles", tracks: [], goals: ["ai", "craft"], tags: [], categories: ["Applied AI"],
+    kind: "articles", tracks: ["ai", "fde"], goals: ["ai", "craft"], tags: [], categories: ["Applied AI"],
     proficiency: "new",
     item: {
       id: "review-ai-output",
       title: "Review an AI-generated patch",
       category: "Applied AI",
-      coverImage: aiCover,
+      coverImage: "/articles/covers/review-ai-output.webp",
       minutes: 3,
       body: `Before reading a proposed patch, write down the behavior you expect in normal use and in one failure case. For a save action, valid input should be persisted once and a failed request should leave the form available for retry.
 
@@ -289,7 +243,7 @@ Finish by checking the example that motivated the change and one case the propos
       id: "compare-engineering-roles",
       title: "Compare engineering roles by the work they involve",
       category: "Career development",
-      coverImage: igniteCover,
+      coverImage: "/articles/covers/compare-engineering-roles.webp",
       minutes: 3,
       body: `Read a few job descriptions and highlight verbs instead of titles. A role that asks you to debug client integrations and present prototypes has a different weekly rhythm from a role that asks you to tune queries and own database migrations, even if both have the same title.
 
@@ -299,13 +253,13 @@ Use the result to draft two questions for a hiring conversation. Ask when someon
     },
   },
   {
-    kind: "articles", tracks: ["frontend", "product", "ai"], goals: ["craft", "ai"], tags: ["react", "typescript", "nextjs", "accessibility"], categories: ["AI interfaces", "Frontend"],
+    kind: "articles", tracks: ["ai"], goals: ["craft", "ai"], tags: ["react", "typescript", "nextjs", "accessibility"], categories: ["AI interfaces", "Frontend"],
     proficiency: "regular",
     item: {
       id: "design-streaming-ai-interfaces",
       title: "Give streaming AI interfaces clear states",
       category: "AI interfaces",
-      coverImage: aiCover,
+      coverImage: "/articles/covers/design-streaming-ai-interfaces.webp",
       minutes: 4,
       body: `Start with the moments a person can act. They can submit, stop a response, copy a finished answer, and retry a failure. Record whether the output is partial or final separately from the state of the connection. A disconnect can leave useful text on the screen even when the request has failed.
 
@@ -315,29 +269,13 @@ Try the flow with a slow first token and a disconnect halfway through. Check tha
     },
   },
   {
-    kind: "articles", tracks: ["fde", "founding", "ai"], goals: ["switch", "craft", "ai"], tags: ["python", "integrations", "evals"], categories: ["Customer delivery"],
-    experience: "mid", proficiency: "occasional",
-    item: {
-      id: "scope-a-forward-deployed-pilot",
-      title: "Find the first workflow in a customer pilot",
-      category: "Customer delivery",
-      coverImage: igniteCover,
-      minutes: 4,
-      body: `Ask the customer to walk through a recent case with the person who handled it. Record the inputs, the systems they touch, the decisions they make, and where the case ends. Have them show one typical case and one that needed an exception.
-
-Pick one outcome you can observe by the end of the pilot. For support intake, a reasonable starting point is producing a useful draft for an existing queue while the agent still decides what to send. Choose examples with the team and compare against the process they already use.
-
-Write down the boundary of the pilot in language the customer can repeat. Include who approves changes, who answers questions after launch, and what the team does when the integration is unavailable. That one page becomes the reference when a new request arrives midweek.`,
-    },
-  },
-  {
-    kind: "articles", tracks: ["ai", "backend", "fullstack", "exploring"], goals: ["switch", "ai", "craft"], tags: ["python", "go", "java", "postgresql", "evals"], categories: ["Backend", "Applied AI"],
+    kind: "articles", tracks: ["ai", "fde"], goals: ["switch", "ai", "craft"], tags: ["python", "go", "java", "postgresql", "evals"], categories: ["Backend", "Applied AI"],
     experience: "mid", proficiency: "new",
     item: {
       id: "backend-to-applied-ai",
       title: "Build your first AI feature as a backend engineer",
       category: "Applied AI",
-      coverImage: aiCover,
+      coverImage: "/articles/covers/backend-to-applied-ai.webp",
       minutes: 5,
       body: `Choose a feature with a narrow input and a result someone can check, such as suggesting a label for a support ticket. Write down a handful of representative inputs and what a useful result looks like. Include an ambiguous example and a case where the service should ask for a human decision.
 
@@ -353,7 +291,7 @@ Run the examples before you change the prompt or model. Record where the change 
       id: "ai-enabled-interview-handbook",
       title: "Show your reasoning in an AI-enabled interview",
       category: "Interview practice",
-      coverImage: interviewCover,
+      coverImage: "/articles/covers/ai-enabled-interview-handbook.webp",
       minutes: 4,
       body: `Ask which tools are allowed and what the interviewer wants to observe. Before using an assistant, state the task as you understand it and outline how you will verify the result. For a search feature, define how it should handle casing, duplicate results, and an empty query.
 
@@ -368,7 +306,7 @@ Reserve a few minutes to run the relevant cases and explain any remaining uncert
       id: "observe-a-quickstart-first-run",
       title: "Watch a developer follow your quickstart",
       category: "Developer relations",
-      coverImage: igniteCover,
+      coverImage: "/articles/covers/observe-a-quickstart-first-run.webp",
       minutes: 4,
       body: `Ask a developer unfamiliar with the SDK to follow the quickstart in a fresh project. Choose one outcome, such as sending a request and seeing the response. Watch where they pause, consult search, or try something the guide has yet to mention.
 
@@ -378,29 +316,13 @@ Repeat with another developer who starts from the same state. Keep a small check
     },
   },
   {
-    kind: "articles", tracks: ["security", "backend", "platform"], goals: ["craft", "switch"], tags: ["authorization", "postgresql", "java"], categories: ["Product security"],
-    experience: "mid",
-    item: {
-      id: "review-authorization-for-exports",
-      title: "Review a document export before it ships",
-      category: "Product security",
-      coverImage: igniteCover,
-      minutes: 4,
-      body: `An export starts as an API request, runs in a worker, and ends when a customer downloads the artifact. Diagram those steps and record the workspace, requester, and permissions each step needs. Use the workspace identity from the authorized request when you enqueue work and when you look up the result.
-
-Decide what happens if access changes during generation. Check the caller's current permissions before delivering the artifact. Give access links a short lifetime and keep the export scoped to the workspace that created it.
-
-Write cases for a pending export, revoked membership, an expired download, and a request from a different workspace. Confirm that the customer sees a clear result and that access decisions can be audited without logging the exported content.`,
-    },
-  },
-  {
     kind: "articles", tracks: ["platform", "backend"], goals: ["craft", "interviews"], tags: ["observability", "kubernetes", "go", "rust"], categories: ["Infrastructure"],
     experience: "senior",
     item: {
       id: "measure-a-rollout-from-the-user-side",
       title: "Measure a rollout from the user side",
       category: "Infrastructure",
-      coverImage: igniteCover,
+      coverImage: "/articles/covers/measure-a-rollout-from-the-user-side.webp",
       minutes: 4,
       body: `Choose a signal tied to a user action, such as the proportion of exports that complete within two minutes. Check how often the action happens, which regions and clients use it, and what the signal looks like during a normal hour.
 
@@ -415,7 +337,7 @@ Write down when to pause further rollout, when to roll back, and what to check a
       id: "ship-the-first-useful-workflow",
       title: "Ship one useful workflow in the first release",
       category: "Early-stage engineering",
-      coverImage: igniteCover,
+      coverImage: "/articles/covers/ship-the-first-useful-workflow.webp",
       minutes: 4,
       body: `Start with the action that makes a customer want to return. For a shared inbox, that could mean taking an unassigned message from receipt to a reply. Identify who needs access, how the message arrives, and how the team knows it has been handled.
 
@@ -438,7 +360,7 @@ Watch an early customer complete the workflow and write down what interrupts the
     item: { id: "ai-enabled-engineering-interviews" },
   },
   {
-    kind: "courses", tracks: ["ai", "fde", "frontend", "backend", "fullstack", "product", "founding"],
+    kind: "courses", tracks: ["ai", "fde"],
     goals: ["ai", "switch", "craft"], tags: ["python", "typescript", "evals"], categories: ["Applied AI"],
     proficiency: "regular",
     item: { id: "ai-engineer-accelerator" },

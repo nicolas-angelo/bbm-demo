@@ -100,7 +100,7 @@ function NavSubmenu({ label, links, icon: Icon }: { label: string; links: typeof
   );
 }
 
-export function AppSidebar() {
+export function AppSidebar({ showAdminLink }: { showAdminLink: boolean }) {
   const { setOpenMobile } = useSidebar();
 
   return (
@@ -132,7 +132,7 @@ export function AppSidebar() {
           </Suspense>
         </nav>
       </SidebarContent>
-      <SidebarAccount />
+      <SidebarAccount showAdminLink={showAdminLink} />
     </Sidebar>
   );
 }

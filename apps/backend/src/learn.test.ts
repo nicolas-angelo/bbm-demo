@@ -9,12 +9,15 @@ import { connect } from "@tursodatabase/database";
 import { createApp } from "./app";
 import { openStore } from "./store";
 
-test("seeds the learning catalog once and scopes authored courses and modules to their owner", async () => {
+const authenticate = async (request: Request) => request.headers.get("x-test-user");
+const authorizeAdmin = async (userId: string) => userId === "alice";
+
+test("seeds the learning catalog and limits draft access and authoring to admins", async () => {
   const directory = await mkdtemp(join(tmpdir(), "bbm-learning-"));
   const file = join(directory, "learning.sqlite");
   let store = await openStore(file);
   try {
-    let app = createApp(store, async (request) => request.headers.get("x-test-user"));
+    let app = createApp(store, authenticate, authorizeAdmin);
     const get = (path: string, user: string) => app.request(path, { headers: { "x-test-user": user } });
     const post = (path: string, body: object, user: string) => app.request(path, {
       method: "POST",
@@ -40,11 +43,19 @@ test("seeds the learning catalog once and scopes authored courses and modules to
       );
     }
 
-    const courseInput = { title: "A Private Course", description: "My notes and exercises." };
+    const courseInput = { title: "A Private Course", description: "My notes and exercises.", categories: ["Coding"], trackIds: ["backend"] };
+    expect((await post("/courses", courseInput, "")).status).toBe(401);
+    expect((await post("/courses", courseInput, "bob")).status).toBe(403);
+    expect((await post("/courses", { ...courseInput, categories: ["Made-up category"] }, "alice")).status).toBe(400);
     const created = await post("/courses", courseInput, "alice");
     expect(created.status).toBe(201);
     expect(await created.json()).toEqual({ slug: "a-private-course" });
     expect((await get("/courses/a-private-course", "bob")).status).toBe(404);
+    expect((await get("/courses/a-private-course", "alice")).status).toBe(404);
+    expect((await get("/admin/courses/a-private-course", "bob")).status).toBe(403);
+    expect(await (await get("/admin/courses/a-private-course", "alice")).json()).toMatchObject({
+      published: false, categories: ["Coding"], trackIds: ["backend"],
+    });
     expect(await (await get("/courses", "bob")).json()).toHaveLength(3);
     expect((await post("/courses", { ...courseInput, slug: "new" }, "alice")).status).toBe(400);
 
@@ -53,8 +64,8 @@ test("seeds the learning catalog once and scopes authored courses and modules to
       description: "Read the notes and watch the recording.",
       video: { type: "asset" as const, url: "https://media.example.com/opaque-resource?signature=example" },
     };
-    expect((await post("/courses/a-private-course/modules", module, "bob")).status).toBe(404);
-    expect((await post(`/courses/${demos[0].slug}/modules`, module, "alice")).status).toBe(404);
+    expect((await post("/courses/a-private-course/modules", module, "bob")).status).toBe(403);
+    expect((await post("/courses/missing/modules", module, "alice")).status).toBe(404);
     expect((await post("/courses/a-private-course/modules", { ...module, video: { type: "youtube", url: "https://example.com/watch?v=aqz-KE-bpKQ" } }, "alice")).status).toBe(400);
     expect((await post("/courses/a-private-course/modules", module, "alice")).status).toBe(201);
     expect((await post("/courses/a-private-course/modules", {
@@ -70,13 +81,29 @@ test("seeds the learning catalog once and scopes authored courses and modules to
       body: JSON.stringify({ body: notes }),
     });
     const notesPath = "/courses/a-private-course/modules/first-module/notes";
-    expect((await putNotes(notesPath, "bob")).status).toBe(404);
+    expect((await putNotes(notesPath, "bob")).status).toBe(403);
     expect((await putNotes(notesPath, "alice")).status).toBe(200);
+
+    const rename = (path: string, user: string, details: object) => app.request(path, {
+      method: "PUT",
+      headers: { "content-type": "application/json", "x-test-user": user },
+      body: JSON.stringify(details),
+    });
+    const courseDetails = "/admin/courses/a-private-course/details";
+    const moduleDetails = "/admin/courses/a-private-course/modules/first-module/details";
+    expect((await rename(courseDetails, "bob", { title: "Unauthorized", description: "No access." })).status).toBe(403);
+    expect((await rename(moduleDetails, "alice", { title: "", description: "Missing title." })).status).toBe(400);
+    expect((await rename(courseDetails, "alice", { title: "Updated course", description: "New summary." })).status).toBe(200);
+    expect((await rename(moduleDetails, "alice", { title: "Updated module", description: "New lesson summary." })).status).toBe(200);
 
     await store.close();
     store = await openStore(file);
-    app = createApp(store, async (request) => request.headers.get("x-test-user"));
-    const persisted = await (await get("/courses/a-private-course", "alice")).json() as Course;
+    app = createApp(store, authenticate, authorizeAdmin);
+    const persisted = await (await get("/admin/courses/a-private-course", "alice")).json() as Course;
+    expect(persisted).toMatchObject({ slug: "a-private-course", title: "Updated course", description: "New summary.", published: false });
+    expect(persisted.modules[0]).toMatchObject({
+      title: "Updated module", description: "New lesson summary.", video: module.video, body: notes,
+    });
     expect(persisted.canEdit).toBe(true);
     expect(persisted.coverImage).toBeNull();
     expect(persisted.moduleCount).toBe(2);
@@ -94,8 +121,7 @@ test("tracks lesson progress by user, resumes incomplete lessons, and persists a
   const directory = await mkdtemp(join(tmpdir(), "bbm-learning-progress-"));
   const file = join(directory, "learning.sqlite");
   let store = await openStore(file);
-  const authenticate = async (request: Request) => request.headers.get("x-test-user");
-  let app = createApp(store, authenticate);
+  let app = createApp(store, authenticate, authorizeAdmin);
   const request = (path: string, user: string, method = "GET", body?: object) => app.request(path, {
     method,
     headers: { "content-type": "application/json", "x-test-user": user },
@@ -110,12 +136,15 @@ test("tracks lesson progress by user, resumes incomplete lessons, and persists a
   try {
     expect((await app.request(progress)).status).toBe(401);
     expect(await readProgress("alice")).toEqual([]);
+    expect(await (await request(lesson(firstLesson), "alice")).json()).toEqual({ completed: false });
     expect(await (await request(lesson(firstLesson), "alice", "PUT", {})).json()).toEqual({ completed: false });
+    expect(await readProgress("alice")).toEqual([]);
+    expect(await (await request(lesson(firstLesson), "alice", "PUT", { started: true })).json()).toEqual({ completed: false });
     expect((await readProgress("alice"))[0]).toMatchObject({ completedModules: 0, moduleCount: 6, resumeModuleSlug: firstLesson });
     expect((await request(lesson(firstLesson), "alice", "PUT", { completed: false })).status).toBe(400);
     expect((await request(lesson("unknown"), "alice", "PUT", { completed: true })).status).toBe(404);
     expect(await (await request(lesson(firstLesson), "alice", "PUT", { completed: true })).json()).toEqual({ completed: true });
-    expect(await (await request(lesson(firstLesson), "alice", "PUT", {})).json()).toEqual({ completed: true });
+    expect(await (await request(lesson(firstLesson), "alice")).json()).toEqual({ completed: true });
     expect((await readProgress("alice"))[0]).toMatchObject({ completedModules: 1, resumeModuleSlug: secondLesson });
     expect(await readProgress("bob")).toEqual([]);
 
@@ -123,24 +152,46 @@ test("tracks lesson progress by user, resumes incomplete lessons, and persists a
     expect(await (await request(lastLesson, "alice", "PUT", { completed: true })).json()).toEqual({ completed: true });
     expect((await readProgress("alice"))[0]).toMatchObject({ completedModules: 2, resumeModuleSlug: secondLesson });
 
-    expect((await request("/courses", "alice", "POST", { title: "Progress", description: "Private practice." })).status).toBe(201);
+    expect((await request("/courses", "alice", "POST", { title: "Progress", description: "Private practice.", categories: ["Coding"], trackIds: [] })).status).toBe(201);
     expect((await request("/courses/progress/modules", "alice", "POST", {
       title: "Draft", description: "Private lesson.", video: { type: "vimeo", url: "https://vimeo.com/1084537" },
     })).status).toBe(201);
-    expect((await request("/courses/progress", "alice")).status).toBe(200);
+    expect((await request("/courses/progress", "alice")).status).toBe(404);
     expect((await request("/courses/progress/modules/draft/progress", "bob", "PUT", {})).status).toBe(404);
+    const publication = "/admin/courses/progress/publication";
+    expect((await request(publication, "bob", "PUT", { published: true })).status).toBe(403);
+    expect((await request(publication, "alice", "PUT", { published: true })).status).toBe(200);
+    expect((await request("/courses/progress", "bob")).status).toBe(200);
+    expect((await request("/admin/courses/progress/taxonomy", "alice", "PUT", { categories: ["System design"], trackIds: ["backend"] })).status).toBe(200);
+    expect(await (await request("/courses/progress", "bob")).json()).toMatchObject({ published: true, categories: ["System design"], trackIds: ["backend"] });
     expect(await (await request("/courses/progress/modules/draft/progress", "alice", "PUT", { completed: true })).json()).toEqual({ completed: true });
     expect((await readProgress("alice")).map(({ slug }) => slug)).toEqual(["progress", "ignite-2-0"]);
     expect((await readProgress("alice"))[0]).toMatchObject({ moduleCount: 1, completedModules: 1, resumeModuleSlug: "draft" });
     expect(await readProgress("bob")).toEqual([]);
+    expect((await request(publication, "alice", "PUT", { published: false })).status).toBe(200);
+    expect((await request("/courses/progress", "alice")).status).toBe(404);
+    expect((await readProgress("alice")).map(({ slug }) => slug)).toEqual(["ignite-2-0"]);
 
     await store.close();
+    const legacy = await connect(file);
+    try {
+      await legacy.exec(`INSERT INTO course_module_progress (user_id, course_id, module_slug, completed, activity_order)
+        SELECT 'legacy', id, 'draft', 0, 2 FROM courses WHERE slug = 'progress'
+        UNION ALL SELECT 'legacy', id, 'recruiting-in-the-ai-era', 1, 1 FROM courses WHERE slug = 'ignite-2-0'`);
+    } finally {
+      await legacy.close();
+    }
     store = await openStore(file);
-    app = createApp(store, authenticate);
+    app = createApp(store, authenticate, authorizeAdmin);
+    expect((await request("/courses/progress", "alice")).status).toBe(404);
+    expect((await request(publication, "alice", "PUT", { published: true })).status).toBe(200);
     expect((await readProgress("alice")).map(({ slug, completedModules }) => [slug, completedModules])).toEqual([
       ["progress", 1], ["ignite-2-0", 2],
     ]);
     expect(await readProgress("bob")).toEqual([]);
+    expect((await readProgress("legacy")).map(({ slug, completedModules }) => [slug, completedModules])).toEqual([
+      ["ignite-2-0", 1],
+    ]);
   } finally {
     await store.close();
     await rm(directory, { recursive: true, force: true });
@@ -166,11 +217,12 @@ test("replaces old demo courses in an existing database and keeps authored cours
 
     const store = await openStore(file);
     try {
-      expect(await store.readCourse("alice", "frontend-foundations")).toBeNull();
-      expect((await store.readCourse("alice", "interview-playbook"))?.title).toBe("My Interview Playbook");
-      expect((await store.readCourse("alice", "ignite-2-0"))?.coverImage).toBe("/courses/covers/ignite-2-0.webp");
-      expect(await store.listCourses("alice")).toHaveLength(4);
-      expect(await store.listCourses("bob")).toHaveLength(3);
+      expect(await store.readCourse("frontend-foundations")).toBeNull();
+      expect(await store.readCourse("interview-playbook")).toBeNull();
+      expect(await store.readCourse("interview-playbook", true)).toMatchObject({ title: "My Interview Playbook", published: false });
+      expect((await store.readCourse("ignite-2-0"))?.coverImage).toBe("/courses/covers/ignite-2-0.webp");
+      expect(await store.listCourses(true)).toHaveLength(4);
+      expect(await store.listCourses()).toHaveLength(3);
     } finally {
       await store.close();
     }

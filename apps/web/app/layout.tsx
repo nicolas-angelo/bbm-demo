@@ -7,6 +7,7 @@ import "./globals.css";
 
 import { CoursePlayerProvider } from "@/components/learn/course-player";
 import { ThemeProvider } from "@/components/theme-provider";
+import { adminRedirectOrigins } from "@/lib/admin-routing";
 import { signInPath } from "@/lib/navigation";
 
 export const metadata: Metadata = {
@@ -19,7 +20,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" suppressHydrationWarning>
       <body>
         <ThemeProvider>
-          <ClerkProvider appearance={{ theme: shadcn }} signInUrl={signInPath}>
+          <ClerkProvider appearance={{ theme: shadcn }} signInUrl={signInPath} allowedRedirectOrigins={adminRedirectOrigins}>
             <CoursePlayerProvider>{children}</CoursePlayerProvider>
           </ClerkProvider>
         </ThemeProvider>

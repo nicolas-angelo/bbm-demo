@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 import { CoursePlayerMedia } from "./course-player-media";
+import { useRecordLessonPlayback } from "./lesson-progress";
 import { LessonSheetContext } from "./mobile-lesson-drawer";
 
 type CourseVideoInfo = {
@@ -29,6 +30,7 @@ type PlayerState = {
 
 type CoursePlayerContext = {
   activeId?: string;
+  playingId?: string;
   attach(video: CourseVideoInfo, element: HTMLDivElement): () => void;
   select(video: CourseVideoInfo): void;
 };
@@ -79,7 +81,7 @@ export function CoursePlayerProvider({ children }: { children: ReactNode }) {
   const anchor = active?.id === state.anchor?.id ? state.anchor?.element ?? null : null;
 
   return (
-    <PlayerContext.Provider value={{ activeId: active?.id, attach, select }}>
+    <PlayerContext.Provider value={{ activeId: active?.id, playingId: state.playing ? active?.id : undefined, attach, select }}>
       {children}
       {active && createPortal(
         <PlayerViewport
@@ -109,6 +111,7 @@ export function LessonWatchView({ video, lessonPath, children, details }: {
     stage.current?.style.removeProperty("--lesson-video-offset");
   }, [pathname]);
   const context = useContext(PlayerContext);
+  useRecordLessonPlayback(context?.playingId === video.id);
   if (!context) throw new Error("LessonWatchView requires a CoursePlayerProvider");
 
   const { activeId, attach, select } = context;

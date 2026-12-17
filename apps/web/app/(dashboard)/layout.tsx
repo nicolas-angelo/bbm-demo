@@ -8,6 +8,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { WorkspaceHeader } from "@/components/workspace-header";
 import { onboardingHref, workspacePathHeader } from "@/lib/onboarding";
 import { getTracksProfile } from "@/lib/profile";
+import { hasAdminAccess } from "@/lib/require-admin";
 
 async function DashboardShell({ children }: { children: ReactNode }) {
   const profile = await getTracksProfile();
@@ -15,11 +16,12 @@ async function DashboardShell({ children }: { children: ReactNode }) {
     const requestHeaders = await headers();
     redirect(onboardingHref(requestHeaders.get(workspacePathHeader) ?? "/"));
   }
+  const showAdminLink = await hasAdminAccess().catch(() => false);
 
   return (
     <TooltipProvider>
       <SidebarProvider className="h-dvh min-h-0 overflow-hidden">
-        <AppSidebar />
+        <AppSidebar showAdminLink={showAdminLink} />
         <SidebarInset className="min-w-0 overflow-hidden">
           <Suspense fallback={<div className="h-15 shrink-0 border-b" />}><WorkspaceHeader /></Suspense>
           <div className="min-h-0 flex-1 overflow-y-auto" data-slot="dashboard-content">

@@ -8,10 +8,12 @@ import { CourseProgressBar, resumeCourseHref } from "@/components/learning-views
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { recommendedExternalArticles } from "@/lib/article-feeds";
 import { BackendError } from "@/lib/backend";
-import { listCourseProgress } from "@/lib/courses";
+import { getCourse, listCourseProgress } from "@/lib/courses";
 import { listContent } from "@/lib/learning";
 import { applicationDetailPath, navigation } from "@/lib/navigation";
+import { getTracksProfile } from "@/lib/profile";
 import { nextFollowUp, TrackerError } from "@/lib/tracker";
 import { formatTrackerDate } from "@/lib/tracker-date";
 
@@ -25,8 +27,8 @@ const areas = [
     previews: JobPreviews,
   },
   {
-    title: "Engineering skills",
-    description: "Build foundations and deepen your technical craft.",
+    title: "BBM Skills",
+    description: "Master technical interview fundamentals and accelerate your career with courses for the next generation of engineers.",
     icon: BookOpen,
     href: navigation.catalog.href,
     action: "Explore courses",
@@ -63,8 +65,15 @@ function emptyOnBackendError(error: unknown): [] {
 }
 
 async function RecommendedArticles() {
-  const articles = await listContent("articles").catch(emptyOnBackendError);
-  return <ForYou articles={articles} />;
+  const [articles, profile] = await Promise.all([
+    listContent("articles").catch(emptyOnBackendError),
+    getTracksProfile().catch((error: unknown) => {
+      if (error instanceof BackendError) return null;
+      throw error;
+    }),
+  ]);
+  const external = profile ? await recommendedExternalArticles(profile) : [];
+  return <ForYou articles={articles} external={external} />;
 }
 
 function PreviewList({ previews }: { previews: { id: string; title: string; detail: string }[] }) {
@@ -89,56 +98,85 @@ async function JobPreviews() {
 
 async function InterviewPreviews() {
   const prompts = await listContent("interviews", "recommended", 3).catch(emptyOnBackendError);
-  return <PreviewList previews={prompts.map((prompt) => ({ id: prompt.id, title: prompt.title, detail: prompt.category }))} />;
+  return <PreviewList previews={prompts.map((prompt) => ({
+    id: prompt.id, title: prompt.title, detail: prompt.categories.join(" · ") || prompt.difficulty,
+  }))} />;
 }
 
 async function CoursePreviews() {
-  const started = await listCourseProgress().catch(emptyOnBackendError);
+  const featuredSlug = "ai-enabled-engineering-interviews";
+  const previewLimit = 3;
+  const [started, recommended] = await Promise.all([
+    listCourseProgress().catch(emptyOnBackendError),
+    listContent("courses", "recommended", previewLimit).catch(emptyOnBackendError),
+  ]);
   const active = started.filter((course) => course.completedModules < course.moduleCount);
-  if (active.length) {
-    return (
-      <ul className="divide-y border-y">
-        {active.slice(0, 3).map((course) => (
-          <li key={course.slug} className="flex flex-col gap-2 py-3">
-            <Link href={resumeCourseHref(course)} className="w-fit text-sm font-medium hover:underline">{course.title}</Link>
-            <CourseProgressBar course={course} />
-          </li>
-        ))}
-      </ul>
-    );
+  const activeBySlug = new Map(active.map(course => [course.slug, course]));
+  const courses = [...active, ...recommended.filter(course => !activeBySlug.has(course.slug))].slice(0, previewLimit);
+  if (!courses.some(course => course.slug === featuredSlug)) {
+    const featured = activeBySlug.get(featuredSlug) ?? await getCourse(featuredSlug).catch((error: unknown) => {
+      if (error instanceof BackendError) return null;
+      throw error;
+    });
+    if (featured) courses.splice(previewLimit - 1, 1, featured);
   }
-
-  const courses = await listContent("courses", "recommended", 3).catch(emptyOnBackendError);
   if (!courses.length) return null;
 
   return (
     <ul className="divide-y border-y">
-      {courses.map((course) => (
-        <li key={course.slug} className="flex flex-col gap-1 py-3">
-          <Link href={`/learn/${encodeURIComponent(course.slug)}`} className="w-fit text-sm font-medium hover:underline">{course.title}</Link>
-          <span className="text-xs text-muted-foreground">{course.category} · {course.moduleCount} {course.moduleCount === 1 ? "module" : "modules"}</span>
-        </li>
-      ))}
+      {courses.map((course) => {
+        const progress = activeBySlug.get(course.slug);
+        const href = progress ? resumeCourseHref(progress) : `/learn/${encodeURIComponent(course.slug)}`;
+        return (
+          <li key={course.slug} className="flex flex-col gap-1 py-3">
+            <Link href={href} className="w-fit text-sm font-medium hover:underline">{course.title}</Link>
+            {progress ? <CourseProgressBar course={progress} /> : (
+              <span className="text-xs text-muted-foreground">{course.category} · {course.moduleCount} {course.moduleCount === 1 ? "module" : "modules"}</span>
+            )}
+          </li>
+        );
+      })}
     </ul>
+  );
+}
+
+const heroLayout = "relative isolate overflow-hidden rounded-2xl border px-6 py-9 sm:px-9 sm:py-12";
+
+function DashboardHeroSkeleton() {
+  return (
+    <Skeleton role="status" aria-label="Loading dashboard greeting" className={heroLayout}>
+      <div className="flex flex-col gap-3 sm:max-w-[58%]" aria-hidden="true">
+        <Skeleton className="h-9 w-44 max-w-full animate-none bg-muted-foreground/15 sm:h-12 sm:w-60" />
+        <div className="flex max-w-md flex-col gap-2 py-1">
+          <Skeleton className="h-3 w-full animate-none bg-muted-foreground/15 sm:h-4" />
+          <Skeleton className="h-3 w-3/4 animate-none bg-muted-foreground/15 sm:h-4" />
+        </div>
+      </div>
+      <div className="absolute inset-y-0 right-0 hidden w-2/5 items-center justify-center sm:flex" aria-hidden="true">
+        <Skeleton className="size-24 rotate-[-10deg] animate-none rounded-3xl bg-muted-foreground/15 xl:size-28" />
+      </div>
+    </Skeleton>
   );
 }
 
 export default function DashboardPage() {
   return (
     <div className="flex min-w-0 flex-col gap-8 sm:gap-10">
-      <section className="dashboard-hero relative isolate overflow-hidden rounded-2xl border border-primary/25 px-6 py-9 sm:px-9 sm:py-12" aria-labelledby="dashboard-title">
-        <div className="relative flex flex-col gap-3 sm:max-w-[58%]">
-          <DashboardGreeting />
-          <p className="max-w-md text-sm leading-relaxed text-muted-foreground sm:text-base">
-            Find your next engineering role, sharpen your skills, and prepare for technical interviews.
-          </p>
-        </div>
-        <div className="dashboard-hero-art pointer-events-none absolute inset-y-0 right-0 -z-10 hidden w-2/5 items-center justify-center sm:flex" aria-hidden="true">
-          <div className="dashboard-terminal grid size-24 rotate-[-10deg] place-items-center rounded-3xl border text-primary xl:size-28">
-            <Terminal className="size-12" strokeWidth={1.25} />
+      <Suspense fallback={<DashboardHeroSkeleton />}>
+        <section className={`dashboard-hero border-primary/25 ${heroLayout}`} aria-labelledby="dashboard-title">
+          <div className="relative flex flex-col gap-3 sm:max-w-[58%]">
+            <DashboardGreeting />
+            <p className="max-w-md text-sm leading-relaxed text-muted-foreground sm:text-base">
+              Find your next engineering role, sharpen your skills, and prepare for technical interviews.
+            </p>
           </div>
-        </div>
-      </section>
+          <div className="dashboard-hero-art pointer-events-none absolute inset-y-0 right-0 -z-10 hidden w-2/5 items-center justify-center sm:flex" aria-hidden="true">
+            <div className="dashboard-terminal grid size-24 rotate-[-10deg] place-items-center rounded-3xl border text-primary xl:size-28">
+              <Terminal className="size-12" strokeWidth={1.25} />
+            </div>
+          </div>
+        </section>
+      </Suspense>
 
       <Suspense fallback={<Skeleton role="status" aria-label="Loading recommended articles" className="h-56 w-full" />}>
         <RecommendedArticles />

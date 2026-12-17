@@ -8,6 +8,7 @@ export const navigation = {
   tracker: { href: "/jobs/tracker", label: "Application Tracker" },
   interviews: { href: "/interviews", label: "Interview Prep" },
   assistant: { href: "/assistant", label: "Assistant" },
+  personalization: { href: "/dashboard/settings/personalization", label: "Personalization" },
 };
 
 export const toolsLabel = "Tools";

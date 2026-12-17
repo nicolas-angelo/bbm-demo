@@ -1,4 +1,4 @@
-import type { Course, CourseModule, CourseProgress, CourseSummary, NewCourse, NewCourseModule, VideoSource } from "@repo/shared/learn";
+import type { Course, CourseModule, CourseOptions, CourseProgress, CourseSummary, CourseTaxonomy, LearningDetails, NewCourse, NewCourseModule, VideoSource } from "@repo/shared/learn";
 import type { connect } from "@tursodatabase/database";
 
 import { sampleCourses } from "./learn-samples";
@@ -76,19 +76,46 @@ export async function initializeLearning(db: Database) {
   }
 }
 
+export async function migrateCourseDrafts(db: Database) {
+  await db.exec(`
+    INSERT INTO content (kind, slug, published, general, course_slug)
+    SELECT 'courses', slug, 0, 1, slug FROM courses
+    WHERE owner_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM content WHERE course_slug = courses.slug);
+    INSERT OR IGNORE INTO content_categories (content_id, category_id)
+    SELECT content.id, categories.id FROM content JOIN courses ON courses.slug = content.course_slug
+    JOIN categories ON categories.id = courses.category COLLATE NOCASE AND categories.enabled = 1
+    WHERE courses.owner_id IS NOT NULL;
+  `);
+}
+
+export async function migrateLessonPlayback(db: Database) {
+  await db.exec("ALTER TABLE course_module_progress ADD COLUMN started INTEGER NOT NULL DEFAULT 0 CHECK (started IN (0, 1))");
+}
+
+const editorialJoin = "LEFT JOIN content AS editorial ON editorial.course_slug = courses.slug";
 const summary = `courses.slug, courses.title, courses.description, courses.category,
-  courses.cover_image AS coverImage, courses.owner_id AS ownerId,
+  courses.cover_image AS coverImage, COALESCE(editorial.published, 0) AS published,
+  (SELECT json_group_array(category_id) FROM (
+    SELECT category_id FROM content_categories JOIN categories ON categories.id = category_id
+    WHERE content_id = editorial.id AND categories.enabled = 1
+    ORDER BY category_id <> courses.category, category_id COLLATE NOCASE
+  )) AS categories,
+  (SELECT json_group_array(track_id) FROM content_tracks WHERE content_id = editorial.id) AS trackIds,
   (SELECT COUNT(*) FROM course_modules WHERE course_id = courses.id) AS moduleCount`;
-type CourseRow = Omit<CourseSummary, "canEdit"> & { ownerId: string | null };
+type CourseRow = Omit<CourseSummary, "canEdit" | "published" | "categories" | "trackIds"> & {
+  published: number;
+  categories: string;
+  trackIds: string;
+};
 type CourseProgressRow = CourseRow & Pick<CourseProgress, "completedModules" | "resumeModuleSlug">;
 type ModuleRow = Omit<CourseModule, "video"> & { videoType: VideoSource["type"]; videoUrl: string };
 type ModuleProgressRow = { completed: number };
 
 const visibleModule = `FROM courses JOIN course_modules ON course_modules.course_id = courses.id
-  WHERE courses.slug = ? AND course_modules.slug = ? AND (courses.owner_id IS NULL OR courses.owner_id = ?)`;
+  ${editorialJoin} WHERE courses.slug = ? AND course_modules.slug = ? AND editorial.published = 1`;
 
-function toSummary({ ownerId, ...course }: CourseRow): CourseSummary {
-  return { ...course, canEdit: ownerId !== null };
+function toSummary({ published, categories, trackIds, ...course }: CourseRow, canEdit = false): CourseSummary {
+  return { ...course, categories: JSON.parse(categories), trackIds: JSON.parse(trackIds), published: published === 1, canEdit };
 }
 
 function slugFor(title: string, fallback: string) {
@@ -115,17 +142,41 @@ async function insertWithSlug(
 }
 
 export function createLearningStore(db: Database) {
+  type Transaction = Parameters<Parameters<Database["transactionAsync"]>[0]>[0];
+  async function validTaxonomy(txn: Transaction, taxonomy: CourseTaxonomy) {
+    const categories = await txn.all("SELECT id FROM categories WHERE enabled = 1 AND id IN (SELECT value FROM json_each(?))", [JSON.stringify(taxonomy.categories)]);
+    const tracks = await txn.all("SELECT id FROM tracks WHERE (identity_label IS NOT NULL OR interest_label IS NOT NULL) AND id IN (SELECT value FROM json_each(?))", [JSON.stringify(taxonomy.trackIds)]);
+    return categories.length === taxonomy.categories.length && tracks.length === taxonomy.trackIds.length;
+  }
+
+  async function assignTaxonomy(txn: Transaction, id: number, { categories, trackIds }: CourseTaxonomy) {
+    await txn.run("DELETE FROM content_categories WHERE content_id = ?", [id]);
+    await txn.run("INSERT INTO content_categories (content_id, category_id) SELECT ?, value FROM json_each(?)", [id, JSON.stringify(categories)]);
+    // Insert before deleting old tracks so a still-targeted published course never becomes an orphan.
+    await txn.run("UPDATE content SET general = ? WHERE id = ?", [Number(trackIds.length === 0), id]);
+    await txn.run("INSERT OR IGNORE INTO content_tracks (content_id, track_id) SELECT ?, value FROM json_each(?)", [id, JSON.stringify(trackIds)]);
+    await txn.run("DELETE FROM content_tracks WHERE content_id = ? AND track_id NOT IN (SELECT value FROM json_each(?))", [id, JSON.stringify(trackIds)]);
+    await txn.run("UPDATE courses SET category = ? WHERE slug = (SELECT course_slug FROM content WHERE id = ?)", [categories[0] ?? "General", id]);
+  }
+
   return {
-    async listCourses(userId: string): Promise<CourseSummary[]> {
-      const rows = await (await db.prepare(`SELECT ${summary} FROM courses
-        WHERE owner_id IS NULL OR owner_id = ? ORDER BY owner_id IS NOT NULL, id`)).all(userId) as CourseRow[];
-      return rows.map(toSummary);
+    async listCourses(admin = false): Promise<CourseSummary[]> {
+      const rows = await db.all(`SELECT ${summary} FROM courses ${editorialJoin}
+        ${admin ? "" : "WHERE editorial.published = 1"} ORDER BY courses.id`) as CourseRow[];
+      return rows.map(row => toSummary(row, admin));
+    },
+
+    async courseOptions(): Promise<CourseOptions> {
+      const categories = await db.all("SELECT id FROM categories WHERE enabled = 1 ORDER BY id COLLATE NOCASE") as { id: string }[];
+      const tracks = await db.all(`SELECT id, COALESCE(identity_label, interest_label) AS label FROM tracks
+        WHERE identity_label IS NOT NULL OR interest_label IS NOT NULL ORDER BY label COLLATE NOCASE`) as CourseOptions["tracks"];
+      return { categories: categories.map(({ id }) => id), tracks };
     },
 
     async listCourseProgress(userId: string): Promise<CourseProgress[]> {
       const rows = await (await db.prepare(`WITH progress AS (
         SELECT course_id, SUM(completed) AS completedModules, MAX(activity_order) AS lastActivity
-        FROM course_module_progress WHERE user_id = ?1 GROUP BY course_id
+        FROM course_module_progress WHERE user_id = ?1 AND (started = 1 OR completed = 1) GROUP BY course_id
       ), incomplete AS (
         SELECT lesson.course_id, lesson.slug, lesson.position FROM course_modules AS lesson
         JOIN progress ON progress.course_id = lesson.course_id
@@ -144,31 +195,40 @@ export function createLearningStore(db: Database) {
         GROUP BY progress.course_id, progress.completedModules, progress.lastActivity, recent.module_slug
       )
       SELECT ${summary}, resume.completedModules, COALESCE(nextLesson.slug, resume.recentSlug) AS resumeModuleSlug
-      FROM courses JOIN resume ON resume.course_id = courses.id
+      FROM courses JOIN resume ON resume.course_id = courses.id ${editorialJoin}
       LEFT JOIN course_modules AS nextLesson ON nextLesson.course_id = courses.id AND nextLesson.position = resume.nextPosition
-      WHERE courses.owner_id IS NULL OR courses.owner_id = ?1
+      WHERE editorial.published = 1
       ORDER BY resume.lastActivity DESC`)).all(userId) as CourseProgressRow[];
       return rows.map(({ completedModules, resumeModuleSlug, ...course }) => ({
         ...toSummary(course), completedModules, resumeModuleSlug,
       }));
     },
 
+    async getModuleProgress(userId: string, courseSlug: string, moduleSlug: string): Promise<{ completed: boolean } | null> {
+      const row = await db.get(`SELECT COALESCE((
+        SELECT completed FROM course_module_progress WHERE user_id = ?
+          AND course_id = courses.id AND module_slug = course_modules.slug
+      ), 0) AS completed ${visibleModule}`, [userId, courseSlug, moduleSlug]) as ModuleProgressRow | undefined;
+      return row ? { completed: row.completed === 1 } : null;
+    },
+
     async updateModuleProgress(userId: string, courseSlug: string, moduleSlug: string, completed: boolean): Promise<{ completed: boolean } | null> {
       const row = await (await db.prepare(`INSERT INTO course_module_progress
-        (user_id, course_id, module_slug, completed, activity_order)
-        SELECT ?, courses.id, course_modules.slug, ?,
+        (user_id, course_id, module_slug, completed, started, activity_order)
+        SELECT ?, courses.id, course_modules.slug, ?, 1,
           (SELECT COALESCE(MAX(activity_order), 0) + 1 FROM course_module_progress WHERE user_id = ?)
         ${visibleModule}
         ON CONFLICT (user_id, course_id, module_slug) DO UPDATE SET
           completed = MAX(course_module_progress.completed, excluded.completed),
+          started = 1,
           activity_order = excluded.activity_order
-        RETURNING completed`)).get(userId, Number(completed), userId, courseSlug, moduleSlug, userId) as ModuleProgressRow | undefined;
+        RETURNING completed`)).get(userId, Number(completed), userId, courseSlug, moduleSlug) as ModuleProgressRow | undefined;
       return row ? { completed: row.completed === 1 } : null;
     },
 
-    async readCourse(userId: string, slug: string): Promise<Course | null> {
-      const row = await (await db.prepare(`SELECT id, ${summary} FROM courses
-        WHERE slug = ? AND (owner_id IS NULL OR owner_id = ?)`)).get(slug, userId) as (CourseRow & { id: number }) | undefined;
+    async readCourse(slug: string, admin = false): Promise<Course | null> {
+      const row = await db.get(`SELECT courses.id, ${summary} FROM courses ${editorialJoin}
+        WHERE courses.slug = ? ${admin ? "" : "AND editorial.published = 1"}`, [slug]) as (CourseRow & { id: number }) | undefined;
       if (!row) return null;
 
       const { id, ...course } = row;
@@ -176,22 +236,51 @@ export function createLearningStore(db: Database) {
         video_type AS videoType, video_url AS videoUrl FROM course_modules
         WHERE course_id = ? ORDER BY position`)).all(id) as ModuleRow[];
       return {
-        ...toSummary(course),
+        ...toSummary(course, admin),
         modules: modules.map(({ videoType, videoUrl, ...module }) => ({ ...module, video: { type: videoType, url: videoUrl } })),
       };
     },
 
-    async createCourse(userId: string, course: NewCourse): Promise<Created> {
-      const statement = await db.prepare(`INSERT INTO courses (owner_id, slug, title, description, category)
-        VALUES (?, ?, ?, ?, ?) ON CONFLICT (slug) DO NOTHING RETURNING slug`);
-      return insertWithSlug(course.title, course.slug, "course", async (slug) =>
-        await statement.get(userId, slug, course.title, course.description, course.category) as { slug: string } | undefined,
+    createCourse: db.transactionAsync(async (txn, userId: string, course: NewCourse): Promise<Created | { status: "invalid-taxonomy" }> => {
+      if (!(await validTaxonomy(txn, course))) return { status: "invalid-taxonomy" };
+      const created = await insertWithSlug(course.title, course.slug, "course", async (slug) =>
+        await txn.get(`INSERT INTO courses (owner_id, slug, title, description, category)
+          VALUES (?, ?, ?, ?, ?) ON CONFLICT (slug) DO NOTHING RETURNING slug`,
+        [userId, slug, course.title, course.description, course.categories[0] ?? "General"]) as { slug: string } | undefined,
       );
+      if (created.status === "created") {
+        const { id } = await txn.get(`INSERT INTO content (kind, slug, published, general, course_slug)
+          VALUES ('courses', ?, 0, 1, ?) RETURNING id`, [created.slug, created.slug]) as { id: number };
+        await assignTaxonomy(txn, id, course);
+      }
+      return created;
+    }).immediate,
+
+    updateCourseTaxonomy: db.transactionAsync(async (txn, slug: string, taxonomy: CourseTaxonomy) => {
+      const content = await txn.get("SELECT id FROM content WHERE course_slug = ?", [slug]) as { id: number } | undefined;
+      if (!content) return "not-found";
+      if (!(await validTaxonomy(txn, taxonomy))) return "invalid-taxonomy";
+      await assignTaxonomy(txn, content.id, taxonomy);
+      return "saved";
+    }).immediate,
+
+    async setCoursePublished(slug: string, published: boolean) {
+      return Boolean(await db.get("UPDATE content SET published = ? WHERE course_slug = ? RETURNING id", [Number(published), slug]));
     },
 
-    async createCourseModule(userId: string, courseSlug: string, module: NewCourseModule): Promise<Created | { status: "not-found" }> {
-      const course = await (await db.prepare("SELECT id FROM courses WHERE slug = ? AND owner_id = ?"))
-        .get(courseSlug, userId) as { id: number } | undefined;
+    async updateCourseDetails(slug: string, { title, description }: LearningDetails) {
+      return Boolean(await db.get("UPDATE courses SET title = ?, description = ? WHERE slug = ? RETURNING id",
+        [title, description, slug]));
+    },
+
+    async updateModuleDetails(courseSlug: string, moduleSlug: string, { title, description }: LearningDetails) {
+      return Boolean(await db.get(`UPDATE course_modules SET title = ?, description = ?
+        WHERE course_id = (SELECT id FROM courses WHERE slug = ?) AND slug = ? RETURNING slug`,
+        [title, description, courseSlug, moduleSlug]));
+    },
+
+    async createCourseModule(courseSlug: string, module: NewCourseModule): Promise<Created | { status: "not-found" }> {
+      const course = await db.get("SELECT id FROM courses WHERE slug = ?", [courseSlug]) as { id: number } | undefined;
       if (!course) return { status: "not-found" };
 
       const statement = await db.prepare(`INSERT INTO course_modules
@@ -207,10 +296,10 @@ export function createLearningStore(db: Database) {
       );
     },
 
-    async updateModuleNotes(userId: string, courseSlug: string, moduleSlug: string, body: string): Promise<boolean> {
+    async updateModuleNotes(courseSlug: string, moduleSlug: string, body: string): Promise<boolean> {
       const updated = await (await db.prepare(`UPDATE course_modules SET body = ?
-        WHERE slug = ? AND course_id = (SELECT id FROM courses WHERE slug = ? AND owner_id = ?)
-        RETURNING slug`)).get(body, moduleSlug, courseSlug, userId);
+        WHERE slug = ? AND course_id = (SELECT id FROM courses WHERE slug = ?)
+        RETURNING slug`)).get(body, moduleSlug, courseSlug);
       return Boolean(updated);
     },
   };

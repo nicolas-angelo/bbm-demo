@@ -1,9 +1,11 @@
 "use server";
 
-import { learningSlug, lessonNotes, newCourse, newCourseModule } from "@repo/shared/learn";
+import { learningSlug, lessonNotes, newCourseModule } from "@repo/shared/learn";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+import { courseAdminLinks } from "@/lib/admin-courses";
+import { requireAdmin } from "@/lib/require-admin";
 import { BackendError, backendRequest } from "@/lib/backend";
 import { validateLessonNotes } from "@/lib/lesson-notes";
 import { navigation } from "@/lib/navigation";
@@ -25,26 +27,9 @@ function notesField(form: FormData) {
   return typeof notes === "string" ? notes : "";
 }
 
-export async function createCourse(_: CourseActionState, form: FormData): Promise<CourseActionState> {
-  const course = newCourse.safeParse({
-    title: readField(form, "title"),
-    description: readField(form, "description"),
-    category: readField(form, "category") || undefined,
-  });
-  if (!course.success) return { error: "Enter a title and description for your course." };
-
-  let result: { slug: string };
-  try {
-    result = await backendRequest("/courses", { method: "POST", body: course.data }, "the course library");
-  } catch (error) {
-    return message(error);
-  }
-
-  revalidatePath(navigation.catalog.href);
-  redirect(`/learn/${encodeURIComponent(result.slug)}`);
-}
-
 export async function createCourseModule(courseSlug: string, _: CourseActionState, form: FormData): Promise<CourseActionState> {
+  await requireAdmin();
+  if (!learningSlug.safeParse(courseSlug).success) return { error: "Course not found." };
   const minutes = readField(form, "durationMinutes");
   const notes = notesField(form);
   const parsed = newCourseModule.safeParse({
@@ -66,19 +51,21 @@ export async function createCourseModule(courseSlug: string, _: CourseActionStat
   if (notesError) return { error: notesError };
 
   const coursePath = `/learn/${encodeURIComponent(courseSlug)}`;
-  let result: { slug: string };
   try {
-    result = await backendRequest(`/courses/${encodeURIComponent(courseSlug)}/modules`, { method: "POST", body: parsed.data }, "the course library");
+    await backendRequest(`/courses/${encodeURIComponent(courseSlug)}/modules`, { method: "POST", body: parsed.data }, "the course library");
   } catch (error) {
     return message(error);
   }
 
   revalidatePath(navigation.catalog.href);
   revalidatePath(coursePath, "layout");
-  redirect(`${coursePath}/${encodeURIComponent(result.slug)}`);
+  revalidatePath(`/admin/courses/${courseSlug}`);
+  const { coursesHref } = await courseAdminLinks();
+  redirect(`${coursesHref}/${courseSlug}`);
 }
 
 export async function saveModuleNotes(courseSlug: string, moduleSlug: string, _: CourseActionState, form: FormData): Promise<CourseActionState> {
+  await requireAdmin();
   if (!learningSlug.safeParse(courseSlug).success || !learningSlug.safeParse(moduleSlug).success) {
     return { error: "Module not found." };
   }
@@ -96,6 +83,7 @@ export async function saveModuleNotes(courseSlug: string, moduleSlug: string, _:
   const modulePath = `/learn/${courseSlug}/${moduleSlug}`;
   revalidatePath(modulePath);
   revalidatePath(`${modulePath}/details`);
-  revalidatePath(`${modulePath}/notes`);
-  redirect(modulePath);
+  revalidatePath(`/admin/courses/${courseSlug}`);
+  const { coursesHref } = await courseAdminLinks();
+  redirect(`${coursesHref}/${courseSlug}`);
 }

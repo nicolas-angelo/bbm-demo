@@ -27,15 +27,10 @@ export async function LessonDetails({ params }: LessonParams) {
         </div>
       </header>
       <LessonCompletion />
-      {(hasNotes || course.canEdit) && (
+      {hasNotes && (
         <article aria-label="Lesson notes" className="flex min-w-0 max-w-prose flex-col gap-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="font-heading text-xl font-semibold tracking-tight">Lesson notes</h2>
-            {course.canEdit && (
-              <Link href={`${courseHref}/${lesson.slug}/notes`} className={buttonVariants({ variant: "outline" })}>Edit notes</Link>
-            )}
-          </div>
-          {hasNotes ? <LessonNotes source={lesson.body} /> : <p className="text-sm text-muted-foreground">No lesson notes yet.</p>}
+          <h2 className="font-heading text-xl font-semibold tracking-tight">Lesson notes</h2>
+          <LessonNotes source={lesson.body} />
         </article>
       )}
       <nav aria-label="Module navigation" className="grid gap-3 border-t pt-5 sm:grid-cols-2">

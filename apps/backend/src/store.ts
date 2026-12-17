@@ -4,10 +4,10 @@ import { dirname } from "node:path";
 import type { Application, ApplicationFields, ApplicationSummary, Interview, InterviewFields, NewApplication, NewInterview } from "@repo/shared";
 import { connect } from "@tursodatabase/database";
 
-import { createLearningStore, initializeLearning } from "./learn-store";
-import { initializeContent } from "./tracks";
+import { createLearningStore, initializeLearning, migrateCourseDrafts, migrateLessonPlayback } from "./learn-store";
+import { createInterviewCategories, initializeContent, migrateAiContentTracks, migrateAiPatchInterviewTracks, migrateArticleCovers, migrateRateLimiterTracks, removeSecurityAndFdeContent, retireSecurityAndFde } from "./tracks";
 import { createRecommendations } from "./recommendations";
-import { createProfiles, initializeProfiles } from "./profiles";
+import { createProfiles, initializeProfiles, migrateManagedOptions } from "./profiles";
 
 const schema = `
   CREATE TABLE IF NOT EXISTS applications (
@@ -86,6 +86,15 @@ export async function openStore(file: string) {
     await migrate("000_learning", initializeLearning);
     await migrate("001_profiles", initializeProfiles);
     await migrate("002_content", initializeContent);
+    await migrate("003_article_covers", migrateArticleCovers);
+    await migrate("004_managed_options", migrateManagedOptions);
+    await migrate("005_retire_security_and_fde", retireSecurityAndFde);
+    await migrate("006_remove_security_and_fde_content", removeSecurityAndFdeContent);
+    await migrate("007_course_drafts", migrateCourseDrafts);
+    await migrate("008_ai_content_tracks", migrateAiContentTracks);
+    await migrate("009_lesson_playback", migrateLessonPlayback);
+    await migrate("010_ai_patch_interview_tracks", migrateAiPatchInterviewTracks);
+    await migrate("011_rate_limiter_tracks", migrateRateLimiterTracks);
     await db.exec("COMMIT");
   } catch (error) {
     await db.exec("ROLLBACK");
@@ -98,6 +107,7 @@ export async function openStore(file: string) {
     ...learning,
     ...profiles,
     ...createRecommendations(db, profiles, learning),
+    ...createInterviewCategories(db),
     async list(userId: string) {
       return await (await db.prepare(`SELECT ${summary} FROM applications WHERE user_id = ? ORDER BY updated_at DESC, id`)).all(userId) as ApplicationSummary[];
     },

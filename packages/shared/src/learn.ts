@@ -59,32 +59,45 @@ export const videoSource = z.strictObject({
 
 const title = z.string().trim().min(1).max(120);
 const description = z.string().trim().min(1).max(500);
+export const learningDetails = z.strictObject({ title, description });
 export const lessonNotes = z.string().max(20000);
 export const moduleNotesUpdate = z.strictObject({ body: lessonNotes });
-export const moduleProgressUpdate = z.strictObject({ completed: z.literal(true).optional() });
+export const moduleProgressUpdate = z.strictObject({
+  started: z.literal(true).optional(),
+  completed: z.literal(true).optional(),
+});
+
+export const courseTaxonomy = z.strictObject({
+  categories: z.array(z.string().trim().min(1).max(80)).max(20).refine(ids => new Set(ids).size === ids.length),
+  trackIds: z.array(z.string().min(1).max(80)).max(30).refine(ids => new Set(ids).size === ids.length),
+});
+export const coursePublication = z.strictObject({ published: z.boolean() });
 
 export const newCourse = z.strictObject({
   slug: learningSlug.optional(),
-  title,
-  description,
-  category: z.string().trim().min(1).max(60).default("General"),
+  ...learningDetails.shape,
+  ...courseTaxonomy.shape,
 });
 
 export const newCourseModule = z.strictObject({
   slug: learningSlug.optional(),
-  title,
-  description,
+  ...learningDetails.shape,
   body: lessonNotes.default(""),
   durationMinutes: z.number().int().min(1).max(600).nullable().default(null),
   video: videoSource,
 });
 
 export type VideoSource = z.infer<typeof videoSource>;
+export type LearningDetails = z.infer<typeof learningDetails>;
 export type NewCourse = z.infer<typeof newCourse>;
+export type CourseTaxonomy = z.infer<typeof courseTaxonomy>;
+export type CourseOptions = { categories: string[]; tracks: { id: string; label: string }[] };
 export type NewCourseModule = z.infer<typeof newCourseModule>;
 export type CourseModule = NewCourseModule & { slug: string };
-export type CourseSummary = NewCourse & {
+export type CourseSummary = Omit<NewCourse, "slug"> & {
   slug: string;
+  category: string;
+  published: boolean;
   coverImage: string | null;
   canEdit: boolean;
   moduleCount: number;

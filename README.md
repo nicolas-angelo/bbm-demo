@@ -32,6 +32,17 @@ Turso runs embedded in the API and creates `apps/backend/data/bbm.sqlite` locall
 | `/jobs/tracker` | Private application, interview, and follow-up tracker |
 | `/interviews` | Coding, system design, and behavioral practice prompts |
 | `/assistant` | Empty Assistant view |
+| `/admin` | Admin landing page for Clerk admins and owners |
 | `/auth/sign-in` | Public Clerk sign-in and account creation |
 
 The dashboard route group requires a Clerk session. The BBM development instance supports email verification codes and Google. Use the sidebar’s **Manage account** action to enroll a passkey under **Security**. The theme button switches between light and dark mode. Geist Sans and JetBrains Mono are bundled locally.
+
+## Admin access
+
+Open <http://localhost:3000/admin> or choose **Admin** in the dashboard account menu. Next.js Proxy redirects to <http://admin.localhost:3000> and maps the subdomain to the same app's protected admin routes. With Clerk development keys, the first visit syncs the session through the dashboard's Clerk sign-in URL. The web dev command sets the Next.js hostname explicitly so the localhost handoff retains its absolute redirect URL.
+
+On the existing ngrok development domain, open `/admin` on the dashboard's hostname. The assigned ngrok endpoint serves that hostname only.
+
+Enable Clerk Organizations with optional membership. Set `BBM_ADMIN_ORGANIZATION_ID` to the ID of the **BBM** organization in the root `.env.local` or in the environment of both apps. In the Clerk Dashboard, grant the native Admin (`org:admin`) role in that organization to users who should have access. Other organizations and the active organization in the browser session do not affect access.
+
+For production, set `BBM_ROOT_DOMAIN` to the dashboard hostname (for example, `example.com`) and point both that hostname and `admin.example.com` to the same Next.js deployment with HTTPS. Use one Clerk production instance for both hosts. Clerk shares sign-in state across subdomains of the same site.

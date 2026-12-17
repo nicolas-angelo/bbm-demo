@@ -36,7 +36,7 @@ export default function OnboardingPage({ searchParams }: PageProps<"/onboarding"
           <ThemeToggle />
         </div>
       </header>
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 pt-8 pb-10 sm:px-8 sm:pt-14">
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 pt-8 sm:px-8 sm:pt-14 sm:pb-10">
         <Suspense fallback={<Skeleton className="h-96 w-full" aria-label="Loading personalization" />}>
           <Preferences searchParams={searchParams} />
         </Suspense>

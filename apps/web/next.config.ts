@@ -1,8 +1,11 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  allowedDevOrigins: ["sonly-nonvisional-mckenna.ngrok-free.dev"],
+  allowedDevOrigins: ["admin.localhost", "sonly-nonvisional-mckenna.ngrok-free.dev"],
   transpilePackages: ["@repo/shared"],
+  images: {
+    remotePatterns: [{ protocol: "https", hostname: "media2.dev.to", pathname: "/dynamic/image/**", port: "" }],
+  },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

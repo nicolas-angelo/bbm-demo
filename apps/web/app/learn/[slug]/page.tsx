@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpen, Clock3, Play, Plus } from "lucide-react";
+import { ArrowRight, BookOpen, Clock3, Play } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -25,7 +25,11 @@ async function CourseOverview({ params }: CourseOverviewProps) {
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 sm:gap-8 sm:p-8">
       <header className="flex flex-col gap-5 rounded-xl border border-primary/20 bg-linear-to-br from-primary/15 via-card to-card p-5 sm:p-8">
-        <Badge variant="outline" className="max-w-full self-start truncate">{course.category}</Badge>
+        <div className="flex flex-wrap gap-2">
+          {(course.categories.length ? course.categories : [course.category]).map(category => (
+            <Badge key={category} variant="outline" className="max-w-full truncate">{category}</Badge>
+          ))}
+        </div>
         <div className="flex flex-col gap-3">
           <h1 className="max-w-2xl font-heading text-3xl font-semibold tracking-tight wrap-anywhere sm:text-4xl">{course.title}</h1>
           <p className="max-w-2xl text-sm/6 wrap-anywhere text-muted-foreground sm:text-base/7">{course.description}</p>
@@ -39,12 +43,6 @@ async function CourseOverview({ params }: CourseOverviewProps) {
             <Link href={`/learn/${course.slug}/${firstModule.slug}`} className={buttonVariants({ size: "lg" })}>
               <Play data-icon="inline-start" aria-hidden="true" />
               Start course
-            </Link>
-          )}
-          {course.canEdit && (
-            <Link href={`/learn/${course.slug}/new`} className={buttonVariants({ size: "lg", variant: "outline" })}>
-              <Plus data-icon="inline-start" aria-hidden="true" />
-              Add module
             </Link>
           )}
         </div>

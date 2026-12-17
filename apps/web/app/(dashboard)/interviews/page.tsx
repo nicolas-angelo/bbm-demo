@@ -36,7 +36,7 @@ async function InterviewDirectory({ searchParams }: { searchParams: ContentSearc
             <Card id={prompt.id} key={prompt.id}>
               <CardHeader className="gap-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant="secondary">{prompt.category}</Badge>
+                  {prompt.categories.map(category => <Badge key={category} variant="secondary">{category}</Badge>)}
                   <Badge variant="outline" className="capitalize">{prompt.difficulty}</Badge>
                 </div>
                 <CardTitle><h2>{prompt.title}</h2></CardTitle>
